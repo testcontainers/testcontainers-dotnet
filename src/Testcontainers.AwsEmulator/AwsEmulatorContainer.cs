@@ -46,7 +46,7 @@ public sealed class AwsEmulatorContainer : DockerContainer
         var certificateBytes = await ReadFileAsync(AwsEmulatorBuilder.CertificateFilePath, ct)
             .ConfigureAwait(false);
 
-#if NET5_0_OR_GREATER
+#if NET
         return X509Certificate2.CreateFromPem(Encoding.Default.GetString(certificateBytes));
 #else
         return new X509Certificate2(certificateBytes);

@@ -15,7 +15,7 @@ internal static partial class RegexPatterns
     /// </summary>
     private const string KubeconfigServerPattern = "server:\\s?[:/\\.\\d\\w]+";
 
-#if NET7_0_OR_GREATER
+#if NET
     [GeneratedRegex(KubeconfigServerPattern)]
     public static partial Regex KubeconfigServer();
 #else
