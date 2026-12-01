@@ -52,10 +52,23 @@ public abstract class CockroachDbContainerTest(CockroachDbContainerTest.Cockroac
     }
 
     [UsedImplicitly]
+    public class CockroachDbGitHubIssue1836Fixture(IMessageSink messageSink)
+        : CockroachDbDefaultFixture(messageSink)
+    {
+        // https://github.com/testcontainers/testcontainers-dotnet/issues/1836.
+        protected override CockroachDbBuilder Configure()
+            => base.Configure().WithPassword("Test;2026");
+    }
+
+    [UsedImplicitly]
     public sealed class CockroachDbDefaultConfiguration(CockroachDbDefaultFixture fixture)
         : CockroachDbContainerTest(fixture), IClassFixture<CockroachDbDefaultFixture>;
 
     [UsedImplicitly]
     public sealed class CockroachDbWaitForDatabaseConfiguration(CockroachDbWaitForDatabaseFixture fixture)
         : CockroachDbContainerTest(fixture), IClassFixture<CockroachDbWaitForDatabaseFixture>;
+
+    [UsedImplicitly]
+    public sealed class CockroachDbGitHubIssue1836Configuration(CockroachDbGitHubIssue1836Fixture fixture)
+        : CockroachDbContainerTest(fixture), IClassFixture<CockroachDbGitHubIssue1836Fixture>;
 }
