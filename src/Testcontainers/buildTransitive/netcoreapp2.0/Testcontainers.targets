@@ -1,5 +1,5 @@
 <Project InitialTargets="NETStandardCompatError_Testcontainers_net10_0">
-  <Target Name="NETStandardCompatError_Testcontainers_net10_0" Condition="'$(SuppressTfmSupportBuildWarnings)' == ''">
+  <Target Name="NETStandardCompatError_Testcontainers_net10_0" Condition="'$(SuppressTfmSupportBuildWarnings)' != 'true'">
     <Warning Text="Testcontainers doesn't support $(TargetFramework) and has not been tested with it. Consider upgrading your TargetFramework to net10.0 or later. You may also set &lt;SuppressTfmSupportBuildWarnings&gt;true&lt;/SuppressTfmSupportBuildWarnings&gt; in the project file to ignore this warning and attempt to run in this unsupported configuration at your own risk."/>
   </Target>
 </Project>
