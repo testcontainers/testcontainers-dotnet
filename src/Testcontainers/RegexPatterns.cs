@@ -1,6 +1,6 @@
 namespace DotNet.Testcontainers
 {
-#if !NET7_0_OR_GREATER
+#if !NET
   using System;
 #endif
   using System.Text.RegularExpressions;
@@ -78,7 +78,7 @@ namespace DotNet.Testcontainers
     /// </summary>
     private const string RegexMetacharacterPattern = "[\\-\\[\\]\\/\\{\\}\\(\\)\\+\\?\\.\\\\\\^\\$\\|]";
 
-#if NET7_0_OR_GREATER
+#if NET
     [GeneratedRegex(BuildSecretIdPattern)]
     public static partial Regex BuildSecretId();
 

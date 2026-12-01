@@ -52,7 +52,7 @@ public sealed class LowkeyVaultContainer : DockerContainer
 
         httpResponseMessage.EnsureSuccessStatusCode();
 
-#if NET5_0_OR_GREATER
+#if NET
         var certificateBytes = await httpResponseMessage.Content.ReadAsByteArrayAsync(ct)
             .ConfigureAwait(false);
 #else
@@ -63,7 +63,7 @@ public sealed class LowkeyVaultContainer : DockerContainer
         var certificatePassword = await GetCertificatePasswordAsync(ct)
             .ConfigureAwait(false);
 
-#if NET9_0_OR_GREATER
+#if NET
         return X509CertificateLoader.LoadPkcs12Collection(certificateBytes, certificatePassword);
 #else
         var certificate = new X509Certificate2(certificateBytes, certificatePassword);
@@ -91,7 +91,7 @@ public sealed class LowkeyVaultContainer : DockerContainer
 
         httpResponseMessage.EnsureSuccessStatusCode();
 
-#if NET5_0_OR_GREATER
+#if NET
         return await httpResponseMessage.Content.ReadAsStringAsync(ct)
             .ConfigureAwait(false);
 #else

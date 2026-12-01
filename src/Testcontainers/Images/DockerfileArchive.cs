@@ -110,7 +110,7 @@ namespace DotNet.Testcontainers.Images
     /// the second line from the following Dockerfile configuration:
     ///
     /// <code>
-    ///   FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+    ///   FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
     ///   FROM build
     /// </code>
     ///
@@ -338,7 +338,7 @@ namespace DotNet.Testcontainers.Images
     /// <returns>The Unix file mode of the file on the path.</returns>
     private static int GetUnixFileMode(string filePath)
     {
-#if NET7_0_OR_GREATER
+#if NET
       if (!OperatingSystem.IsWindows())
       {
         return (int)File.GetUnixFileMode(filePath);

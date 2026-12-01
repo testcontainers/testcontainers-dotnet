@@ -211,7 +211,7 @@ namespace DotNet.Testcontainers.Containers
 
       try
       {
-#if NET8_0_OR_GREATER
+#if NET
         await _maintainConnectionCts.CancelAsync()
           .ConfigureAwait(false);
 #else
@@ -388,7 +388,7 @@ namespace DotNet.Testcontainers.Containers
 
         try
         {
-#if NET5_0_OR_GREATER
+#if NET
           await tcpClient.ConnectAsync(host, port, ct)
             .ConfigureAwait(false);
 #else
@@ -465,7 +465,7 @@ namespace DotNet.Testcontainers.Containers
 
           try
           {
-#if NET5_0_OR_GREATER
+#if NET
             await tcpClient.ConnectAsync(host, port, ct)
               .ConfigureAwait(false);
 #else
