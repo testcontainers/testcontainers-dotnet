@@ -171,6 +171,15 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
     }
 
     [UsedImplicitly]
+    public class PostgreSqlGitHubIssue1836Fixture(IMessageSink messageSink)
+        : PostgreSqlDefaultFixture(messageSink)
+    {
+        // https://github.com/testcontainers/testcontainers-dotnet/issues/1836.
+        protected override PostgreSqlBuilder Configure()
+            => base.Configure().WithPassword("Test;2026");
+    }
+
+    [UsedImplicitly]
     public sealed class PostgreSqlDefaultConfiguration(PostgreSqlDefaultFixture fixture)
         : PostgreSqlContainerTest(fixture), IClassFixture<PostgreSqlDefaultFixture>;
 
@@ -197,4 +206,8 @@ public abstract class PostgreSqlContainerTest(PostgreSqlContainerTest.PostgreSql
     [UsedImplicitly]
     public sealed class PostgreSqlSslNonRootConfiguration(PostgreSqlSslNonRootFixture fixture)
         : PostgreSqlContainerTest(fixture), IClassFixture<PostgreSqlSslNonRootFixture>;
+
+    [UsedImplicitly]
+    public sealed class PostgreSqlGitHubIssue1836Configuration(PostgreSqlGitHubIssue1836Fixture fixture)
+        : PostgreSqlContainerTest(fixture), IClassFixture<PostgreSqlGitHubIssue1836Fixture>;
 }

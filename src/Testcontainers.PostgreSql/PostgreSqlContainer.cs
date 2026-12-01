@@ -22,15 +22,12 @@ public sealed class PostgreSqlContainer : DockerContainer, IDatabaseContainer
     /// <returns>The PostgreSql connection string.</returns>
     public string GetConnectionString()
     {
-        var connectionStringBuilder = new System.Data.Common.DbConnectionStringBuilder
-        {
-            ["Host"] = Hostname,
-            ["Port"] = GetMappedPublicPort(PostgreSqlBuilder.PostgreSqlPort).ToString(),
-            ["Database"] = _configuration.Database,
-            ["Username"] = _configuration.Username,
-            ["Password"] = _configuration.Password,
-        };
-
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("Host", Hostname);
+        connectionStringBuilder.Add("Port", GetMappedPublicPort(PostgreSqlBuilder.PostgreSqlPort).ToString());
+        connectionStringBuilder.Add("Database", _configuration.Database);
+        connectionStringBuilder.Add("Username", _configuration.Username);
+        connectionStringBuilder.Add("Password", _configuration.Password);
         return connectionStringBuilder.ConnectionString;
     }
 

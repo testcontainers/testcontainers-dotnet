@@ -18,11 +18,11 @@ public sealed class CassandraContainer : DockerContainer, IDatabaseContainer
     {
         var publicPort = GetMappedPublicPort(CassandraBuilder.CqlPort).ToString();
 
-        var properties = new Dictionary<string, string>();
-        properties.Add("Contact Points", Hostname);
-        properties.Add("Port", publicPort);
-        properties.Add("Cluster Name", $"{Hostname}:{publicPort}");
-        return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("Contact Points", Hostname);
+        connectionStringBuilder.Add("Port", publicPort);
+        connectionStringBuilder.Add("Cluster Name", $"{Hostname}:{publicPort}");
+        return connectionStringBuilder.ConnectionString;
     }
 
     /// <summary>

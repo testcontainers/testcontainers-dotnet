@@ -22,8 +22,13 @@ public sealed class OracleContainer : DockerContainer, IDatabaseContainer
     /// <returns>The Oracle connection string.</returns>
     public string GetConnectionString()
     {
-        const string dataSource = "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={0})(PORT={1}))(CONNECT_DATA=(SERVICE_NAME={2})));User Id={3};Password={4};";
-        return string.Format(dataSource, Hostname, GetMappedPublicPort(OracleBuilder.OraclePort), _configuration.Database, _configuration.Username, _configuration.Password);
+        const string dataSource = "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={0})(PORT={1}))(CONNECT_DATA=(SERVICE_NAME={2})))";
+
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("Data Source", string.Format(dataSource, Hostname, GetMappedPublicPort(OracleBuilder.OraclePort), _configuration.Database));
+        connectionStringBuilder.Add("User Id", _configuration.Username);
+        connectionStringBuilder.Add("Password", _configuration.Password);
+        return connectionStringBuilder.ConnectionString;
     }
 
     /// <summary>

@@ -27,13 +27,13 @@ public sealed class MsSqlContainer : DockerContainer, IDatabaseContainer
     /// <returns>The MsSql connection string.</returns>
     public string GetConnectionString()
     {
-        var properties = new Dictionary<string, string>();
-        properties.Add("Server", Hostname + "," + GetMappedPublicPort(MsSqlBuilder.MsSqlPort));
-        properties.Add("Database", _configuration.Database);
-        properties.Add("User Id", _configuration.Username);
-        properties.Add("Password", _configuration.Password);
-        properties.Add("TrustServerCertificate", bool.TrueString);
-        return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("Server", Hostname + "," + GetMappedPublicPort(MsSqlBuilder.MsSqlPort));
+        connectionStringBuilder.Add("Database", _configuration.Database);
+        connectionStringBuilder.Add("User Id", _configuration.Username);
+        connectionStringBuilder.Add("Password", _configuration.Password);
+        connectionStringBuilder.Add("TrustServerCertificate", bool.TrueString);
+        return connectionStringBuilder.ConnectionString;
     }
 
     /// <summary>

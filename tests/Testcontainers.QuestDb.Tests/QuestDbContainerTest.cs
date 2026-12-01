@@ -76,10 +76,23 @@ public abstract class QuestDbContainerTest(QuestDbContainerTest.QuestDbDefaultFi
     }
 
     [UsedImplicitly]
+    public class QuestDbGitHubIssue1836Fixture(IMessageSink messageSink)
+        : QuestDbDefaultFixture(messageSink)
+    {
+        // https://github.com/testcontainers/testcontainers-dotnet/issues/1836.
+        protected override QuestDbBuilder Configure()
+            => base.Configure().WithPassword("Test;2026");
+    }
+
+    [UsedImplicitly]
     public sealed class QuestDbDefaultConfiguration(QuestDbDefaultFixture fixture)
         : QuestDbContainerTest(fixture), IClassFixture<QuestDbDefaultFixture>;
 
     [UsedImplicitly]
     public sealed class QuestDbWaitForDatabaseConfiguration(QuestDbWaitForDatabaseFixture fixture)
         : QuestDbContainerTest(fixture), IClassFixture<QuestDbWaitForDatabaseFixture>;
+
+    [UsedImplicitly]
+    public sealed class QuestDbGitHubIssue1836Configuration(QuestDbGitHubIssue1836Fixture fixture)
+        : QuestDbContainerTest(fixture), IClassFixture<QuestDbGitHubIssue1836Fixture>;
 }
