@@ -688,12 +688,17 @@ namespace DotNet.Testcontainers.Containers
         return;
       }
 
+      WaitStrategy containerRemoved = new WaitUntilContainerRemoved(this);
+
       Stopping?.Invoke(this, EventArgs.Empty);
 
       await _client.StopAsync(_container.ID, ct)
         .ConfigureAwait(false);
 
       DisposeAttachedStream();
+
+      await WaitStrategy.WaitUntilAsync(() => containerRemoved.UntilAsync(this, ct), containerRemoved.Interval, containerRemoved.Timeout, containerRemoved.Retries, ct)
+        .ConfigureAwait(false);
 
       try
       {
@@ -904,6 +909,49 @@ namespace DotNet.Testcontainers.Containers
       {
         var boundPorts = _parent._container.NetworkSettings.Ports.Values.Where(portBindings => portBindings != null).SelectMany(portBinding => portBinding).Count(portBinding => !string.IsNullOrEmpty(portBinding.HostPort));
         return Task.FromResult(_parent._configuration.PortBindings == null || /* not configured */ _parent._configuration.PortBindings.Count == 0 || /* IPv4 or IPv6 */ _parent._configuration.PortBindings.Count == boundPorts || /* IPv4 and IPv6 */ 2 * _parent._configuration.PortBindings.Count == boundPorts);
+      }
+    }
+
+    /// <summary>
+    /// Represents a wait strategy that completes once Docker has removed a stopped
+    /// container configured with <see cref="IContainerConfiguration.AutoRemove" />.
+    /// </summary>
+    /// <remarks>
+    /// Docker may still be removing the container when the stop request
+    /// returns, and never removes a container that has not been started.
+    /// Until Docker removes the container, a new container cannot reuse its
+    /// name. The Docker Engine API can wait for the removal with
+    /// <c>POST /containers/{id}/wait?condition=removed</c>, but Docker.DotNet
+    /// does not support the condition yet. Until it does, this wait strategy
+    /// polls whether the container still exists.
+    /// </remarks>
+    private sealed class WaitUntilContainerRemoved : WaitStrategy
+    {
+      private readonly DockerContainer _parent;
+
+      public WaitUntilContainerRemoved(DockerContainer parent)
+      {
+        _parent = parent;
+        _ = WithRetries(0);
+        _ = WithInterval(TimeSpan.FromSeconds(1));
+        _ = WithTimeout(TimeSpan.FromSeconds(15));
+      }
+
+      public override async Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
+      {
+        var isAutoRemoveEnabled = _parent._configuration.AutoRemove.HasValue && _parent._configuration.AutoRemove.Value;
+
+        var containerHasBeenStarted = !TestcontainersStates.Created.Equals(_parent.State);
+
+        if (!isAutoRemoveEnabled || !containerHasBeenStarted)
+        {
+          return true;
+        }
+
+        var exists = await _parent._client.Container.ExistsWithIdAsync(_parent._container.ID, ct)
+          .ConfigureAwait(false);
+
+        return !exists;
       }
     }
   }
