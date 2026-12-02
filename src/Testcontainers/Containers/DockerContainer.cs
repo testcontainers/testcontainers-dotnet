@@ -688,8 +688,6 @@ namespace DotNet.Testcontainers.Containers
         return;
       }
 
-      WaitStrategy containerRemoved = new WaitUntilContainerRemoved(this);
-
       Stopping?.Invoke(this, EventArgs.Empty);
 
       await _client.StopAsync(_container.ID, ct)
@@ -697,18 +695,8 @@ namespace DotNet.Testcontainers.Containers
 
       DisposeAttachedStream();
 
-      await WaitStrategy.WaitUntilAsync(() => containerRemoved.UntilAsync(this, ct), containerRemoved.Interval, containerRemoved.Timeout, containerRemoved.Retries, ct)
+      await WaitStrategy.WaitUntilAsync(() => CheckRemovalAsync(ct), TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(15), 0, ct)
         .ConfigureAwait(false);
-
-      try
-      {
-        _container = await _client.Container.ByIdAsync(_container.ID, ct)
-          .ConfigureAwait(false);
-      }
-      catch (DockerContainerNotFoundException)
-      {
-        _container = new ContainerInspectResponse();
-      }
 
       StoppedTime = DateTime.TryParse(_container.State?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var stoppedTime) ? stoppedTime : DateTime.UtcNow;
       Stopped?.Invoke(this, EventArgs.Empty);
@@ -872,6 +860,42 @@ namespace DotNet.Testcontainers.Containers
     }
 
     /// <summary>
+    /// Updates the internal container field and checks whether Docker has
+    /// removed a stopped container configured with
+    /// <see cref="IContainerConfiguration.AutoRemove" /> or not.
+    /// </summary>
+    /// <remarks>
+    /// Docker may still be removing the container when the stop request
+    /// returns, and never removes a container that has not been started.
+    /// Until Docker removes the container, a new container cannot reuse its
+    /// name. The Docker Engine API can wait for the removal with
+    /// <c>POST /containers/{id}/wait?condition=removed</c>, but Docker.DotNet
+    /// does not support the condition yet. Until it does,
+    /// <see cref="UnsafeStopAsync" /> polls whether the container still exists.
+    /// </remarks>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A task representing the asynchronous operation, returning true if Docker has removed the container or does not remove it; otherwise, false.</returns>
+    private async Task<bool> CheckRemovalAsync(CancellationToken ct = default)
+    {
+      try
+      {
+        _container = await _client.Container.ByIdAsync(_container.ID, ct)
+          .ConfigureAwait(false);
+      }
+      catch (DockerContainerNotFoundException)
+      {
+        _container = new ContainerInspectResponse();
+        return true;
+      }
+
+      var isAutoRemoveEnabled = _configuration.AutoRemove.HasValue && _configuration.AutoRemove.Value;
+
+      var containerHasBeenStarted = !TestcontainersStates.Created.Equals(State);
+
+      return !isAutoRemoveEnabled || !containerHasBeenStarted;
+    }
+
+    /// <summary>
     /// Throws <see cref="ContainerNotRunningException" /> when the container exited unexpectedly.
     /// </summary>
     /// <param name="waitStrategyMode">The wait strategy mode.</param>
@@ -909,49 +933,6 @@ namespace DotNet.Testcontainers.Containers
       {
         var boundPorts = _parent._container.NetworkSettings.Ports.Values.Where(portBindings => portBindings != null).SelectMany(portBinding => portBinding).Count(portBinding => !string.IsNullOrEmpty(portBinding.HostPort));
         return Task.FromResult(_parent._configuration.PortBindings == null || /* not configured */ _parent._configuration.PortBindings.Count == 0 || /* IPv4 or IPv6 */ _parent._configuration.PortBindings.Count == boundPorts || /* IPv4 and IPv6 */ 2 * _parent._configuration.PortBindings.Count == boundPorts);
-      }
-    }
-
-    /// <summary>
-    /// Represents a wait strategy that completes once Docker has removed a stopped
-    /// container configured with <see cref="IContainerConfiguration.AutoRemove" />.
-    /// </summary>
-    /// <remarks>
-    /// Docker may still be removing the container when the stop request
-    /// returns, and never removes a container that has not been started.
-    /// Until Docker removes the container, a new container cannot reuse its
-    /// name. The Docker Engine API can wait for the removal with
-    /// <c>POST /containers/{id}/wait?condition=removed</c>, but Docker.DotNet
-    /// does not support the condition yet. Until it does, this wait strategy
-    /// polls whether the container still exists.
-    /// </remarks>
-    private sealed class WaitUntilContainerRemoved : WaitStrategy
-    {
-      private readonly DockerContainer _parent;
-
-      public WaitUntilContainerRemoved(DockerContainer parent)
-      {
-        _parent = parent;
-        _ = WithRetries(0);
-        _ = WithInterval(TimeSpan.FromSeconds(1));
-        _ = WithTimeout(TimeSpan.FromSeconds(15));
-      }
-
-      public override async Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
-      {
-        var isAutoRemoveEnabled = _parent._configuration.AutoRemove.HasValue && _parent._configuration.AutoRemove.Value;
-
-        var containerHasBeenStarted = !TestcontainersStates.Created.Equals(_parent.State);
-
-        if (!isAutoRemoveEnabled || !containerHasBeenStarted)
-        {
-          return true;
-        }
-
-        var exists = await _parent._client.Container.ExistsWithIdAsync(_parent._container.ID, ct)
-          .ConfigureAwait(false);
-
-        return !exists;
       }
     }
   }
