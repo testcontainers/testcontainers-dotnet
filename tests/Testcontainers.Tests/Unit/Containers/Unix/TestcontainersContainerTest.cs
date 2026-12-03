@@ -545,9 +545,6 @@ namespace DotNet.Testcontainers.Tests.Unit
         await container.StopAsync(TestContext.Current.CancellationToken)
           .ConfigureAwait(true);
 
-        await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
-          .ConfigureAwait(true);
-
         // Then
         Assert.False(DockerCli.ResourceExists(DockerCli.DockerResource.Container, id));
       }
