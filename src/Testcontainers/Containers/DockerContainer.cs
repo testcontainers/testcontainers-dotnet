@@ -695,8 +695,15 @@ namespace DotNet.Testcontainers.Containers
 
       DisposeAttachedStream();
 
-      await WaitStrategy.WaitUntilAsync(() => CheckRemovalAsync(ct), TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(15), 0, ct)
-        .ConfigureAwait(false);
+      try
+      {
+        _container = await _client.Container.ByIdAsync(_container.ID, ct)
+          .ConfigureAwait(false);
+      }
+      catch (DockerContainerNotFoundException)
+      {
+        _container = new ContainerInspectResponse();
+      }
 
       StoppedTime = DateTime.TryParse(_container.State?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var stoppedTime) ? stoppedTime : DateTime.UtcNow;
       Stopped?.Invoke(this, EventArgs.Empty);
@@ -857,42 +864,6 @@ namespace DotNet.Testcontainers.Containers
       }
 
       return true;
-    }
-
-    /// <summary>
-    /// Updates the internal container field and checks whether Docker has
-    /// removed a stopped container configured with
-    /// <see cref="IContainerConfiguration.AutoRemove" /> or not.
-    /// </summary>
-    /// <remarks>
-    /// Docker may still be removing the container when the stop request
-    /// returns, and never removes a container that has not been started.
-    /// Until Docker removes the container, a new container cannot reuse its
-    /// name. The Docker Engine API can wait for the removal with
-    /// <c>POST /containers/{id}/wait?condition=removed</c>, but Docker.DotNet
-    /// does not support the condition yet. Until it does,
-    /// <see cref="UnsafeStopAsync" /> polls whether the container still exists.
-    /// </remarks>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>A task representing the asynchronous operation, returning true if Docker has removed the container or does not remove it; otherwise, false.</returns>
-    private async Task<bool> CheckRemovalAsync(CancellationToken ct = default)
-    {
-      try
-      {
-        _container = await _client.Container.ByIdAsync(_container.ID, ct)
-          .ConfigureAwait(false);
-      }
-      catch (DockerContainerNotFoundException)
-      {
-        _container = new ContainerInspectResponse();
-        return true;
-      }
-
-      var isAutoRemoveEnabled = _configuration.AutoRemove.HasValue && _configuration.AutoRemove.Value;
-
-      var containerHasBeenStarted = !TestcontainersStates.Created.Equals(State);
-
-      return !isAutoRemoveEnabled || !containerHasBeenStarted;
     }
 
     /// <summary>

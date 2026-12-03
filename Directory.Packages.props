@@ -5,8 +5,8 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0"/>
-        <PackageVersion Include="Docker.DotNet.Enhanced.X509" Version="4.5.0"/>
-        <PackageVersion Include="Docker.DotNet.Enhanced" Version="4.5.0"/>
+        <PackageVersion Include="Docker.DotNet.Enhanced.X509" Version="4.6.0"/>
+        <PackageVersion Include="Docker.DotNet.Enhanced" Version="4.6.0"/>
         <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.15"/>
         <PackageVersion Include="Microsoft.Bcl.HashCode" Version="1.1.1"/>
         <PackageVersion Include="SharpZipLib" Version="1.4.2"/>
