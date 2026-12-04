@@ -210,11 +210,10 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 
         // The startup callback runs on every start. A container that is restarted
         // or reused already holds an initiated replica set. Initiating it again
-        // fails with AlreadyInitialized, which would otherwise be retried until the
-        // wait strategy times out:
+        // fails with AlreadyInitialized. mongosh throws the error and the legacy
+        // mongo shell returns it, so the script checks both. Otherwise, the script
+        // would be retried until the wait strategy times out:
         // https://github.com/testcontainers/testcontainers-dotnet/issues/1722.
-        // mongosh throws the error and the legacy mongo shell returns it, so the
-        // script checks both.
         var scriptContent = $"var r;try{{r=rs.initiate({{_id:\"{configuration.ReplicaSetName}\",members:[{{_id:0,host:\"127.0.0.1:27017\"}}]}});}}catch(e){{r=e;}}quit(r.ok===1||r.codeName===\"AlreadyInitialized\"?0:1);";
 
         var initiate = async () =>
