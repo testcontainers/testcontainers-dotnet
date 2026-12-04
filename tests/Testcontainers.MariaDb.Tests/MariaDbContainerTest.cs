@@ -52,10 +52,23 @@ public abstract class MariaDbContainerTest(MariaDbContainerTest.MariaDbDefaultFi
     }
 
     [UsedImplicitly]
+    public class MariaDbGitHubIssue1836Fixture(IMessageSink messageSink)
+        : MariaDbDefaultFixture(messageSink)
+    {
+        // https://github.com/testcontainers/testcontainers-dotnet/issues/1836.
+        protected override MariaDbBuilder Configure()
+            => base.Configure().WithPassword("Test;2026");
+    }
+
+    [UsedImplicitly]
     public sealed class MariaDbDefaultConfiguration(MariaDbDefaultFixture fixture)
         : MariaDbContainerTest(fixture), IClassFixture<MariaDbDefaultFixture>;
 
     [UsedImplicitly]
     public sealed class MariaDbWaitForDatabaseConfiguration(MariaDbWaitForDatabaseFixture fixture)
         : MariaDbContainerTest(fixture), IClassFixture<MariaDbWaitForDatabaseFixture>;
+
+    [UsedImplicitly]
+    public sealed class MariaDbGitHubIssue1836Configuration(MariaDbGitHubIssue1836Fixture fixture)
+        : MariaDbContainerTest(fixture), IClassFixture<MariaDbGitHubIssue1836Fixture>;
 }

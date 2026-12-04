@@ -25,14 +25,14 @@ public sealed class QuestDbContainer : DockerContainer, IDatabaseContainer
     /// <returns>The QuestDb connection string.</returns>
     public string GetConnectionString()
     {
-        var properties = new Dictionary<string, string>();
-        properties.Add("Host", Hostname);
-        properties.Add("Port", GetMappedPublicPort(QuestDbBuilder.QuestDbPgPort).ToString());
-        properties.Add("Database", QuestDbBuilder.DefaultDatabase);
-        properties.Add("Username", _configuration.Username);
-        properties.Add("Password", _configuration.Password);
-        properties.Add("Server Compatibility Mode", "NoTypeLoading");
-        return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("Host", Hostname);
+        connectionStringBuilder.Add("Port", GetMappedPublicPort(QuestDbBuilder.QuestDbPgPort).ToString());
+        connectionStringBuilder.Add("Database", QuestDbBuilder.DefaultDatabase);
+        connectionStringBuilder.Add("Username", _configuration.Username);
+        connectionStringBuilder.Add("Password", _configuration.Password);
+        connectionStringBuilder.Add("Server Compatibility Mode", "NoTypeLoading");
+        return connectionStringBuilder.ConnectionString;
     }
 
     /// <summary>

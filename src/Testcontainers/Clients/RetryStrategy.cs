@@ -11,7 +11,7 @@ namespace DotNet.Testcontainers.Clients
   {
     private const double JitterFactor = 0.25;
 
-#if !NET6_0_OR_GREATER
+#if !NET
     private static readonly Random Random = new Random();
 #endif
 
@@ -119,7 +119,7 @@ namespace DotNet.Testcontainers.Clients
     {
       var backoff = Interval.TotalMilliseconds * Math.Pow(2, attempt - 1);
 
-#if NET6_0_OR_GREATER
+#if NET
       var jitter = JitterFactor * backoff * Random.Shared.NextDouble();
 #else
       double jitter;

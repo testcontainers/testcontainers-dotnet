@@ -76,7 +76,7 @@ namespace DotNet.Testcontainers.Clients
     /// </summary>
     /// <param name="id">The container id.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Task that completes when the container has been stopped.</returns>
+    /// <returns>Task that completes when the container has been stopped and, for an auto-remove container, removed.</returns>
     Task StopAsync(string id, CancellationToken ct = default);
 
     /// <summary>
