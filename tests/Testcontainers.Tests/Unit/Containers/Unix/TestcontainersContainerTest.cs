@@ -151,9 +151,15 @@ namespace DotNet.Testcontainers.Tests.Unit
         // Given
         const ushort containerPort = 80;
 
-        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-        var hostPort = ((IPEndPoint)socket.LocalEndPoint).Port;
+        int hostPort;
+
+        // Release the port before the container starts. On macOS, connections to
+        // the published port otherwise reach this socket, which does not listen.
+        using (var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
+        {
+          socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+          hostPort = ((IPEndPoint)socket.LocalEndPoint).Port;
+        }
 
         await using var container = new ContainerBuilder(CommonImages.Nginx)
           .WithPortBinding(hostPort, containerPort)
