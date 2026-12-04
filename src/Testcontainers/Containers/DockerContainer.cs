@@ -902,8 +902,7 @@ namespace DotNet.Testcontainers.Containers
 
       public override Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
       {
-        // Docker does not map the ports of an exited container. The configured
-        // wait strategies decide whether the exit is expected.
+        // Docker does not map the ports of an exited container.
         if (TestcontainersStates.Exited == _parent.State)
         {
           return Task.FromResult(true);
