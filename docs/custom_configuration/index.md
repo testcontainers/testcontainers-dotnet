@@ -61,14 +61,6 @@ Setting the context to `tcc` in this example will use the Docker host running at
     docker.context=tcc
     ```
 
-## Use Kiri
-
-[Kiri](https://runkiri.com) is an open-source container runtime that serves the Docker Engine API. On macOS, Kiri listens on `~/.kiri/run/docker.sock`. To run your tests against Kiri, set `DOCKER_HOST` to that socket:
-
-```shell
-export DOCKER_HOST=unix://${HOME}/.kiri/run/docker.sock
-```
-
 ## Substitute image names
 
 Testcontainers supports substituting an image name with an alternative on the fly, for example to pull from a private registry mirror instead of Docker Hub. This is useful if you have complex rules that a simple prefix cannot express, such as a non-deterministic name mapping, rules depending on the developer or environment, or auditing and restricting the images used in a build.
