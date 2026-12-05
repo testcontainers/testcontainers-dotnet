@@ -208,11 +208,13 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
 
         var readiness = new WaitStrategy(new WaitReplicaSetEnabled());
 
-        // The startup callback runs on every start, a container that is restarted or reused
-        // already holds an initiated replica set. Initiating it again throws instead of returning
-        // a result, which would otherwise be retried until the wait strategy times out:
+        // The startup callback runs on every start. A container that is restarted
+        // or reused already holds an initiated replica set. Initiating it again
+        // fails with AlreadyInitialized. mongosh throws the error and the legacy
+        // mongo shell returns it, so the script checks both. Otherwise, the script
+        // would be retried until the wait strategy times out:
         // https://github.com/testcontainers/testcontainers-dotnet/issues/1722.
-        var scriptContent = $"try{{var r=rs.initiate({{_id:\"{configuration.ReplicaSetName}\",members:[{{_id:0,host:\"127.0.0.1:27017\"}}]}});quit(r.ok===1?0:1);}}catch(e){{quit(e.codeName===\"AlreadyInitialized\"?0:1);}}";
+        var scriptContent = $"var r;try{{r=rs.initiate({{_id:\"{configuration.ReplicaSetName}\",members:[{{_id:0,host:\"127.0.0.1:27017\"}}]}});}}catch(e){{r=e;}}quit(r.ok===1||r.codeName===\"AlreadyInitialized\"?0:1);";
 
         var initiate = async () =>
         {
@@ -296,11 +298,12 @@ public sealed class MongoDbBuilder : ContainerBuilder<MongoDbBuilder, MongoDbCon
     /// </summary>
     private sealed class WaitReplicaSetEnabled : WaitUntilScriptBase
     {
-        // rs.status() only answers once the final mongod is serving. The official image
-        // forks a temporary mongod during first-time initialization to create the root
-        // user. That process is not started with --replSet, so it never reports
-        // NotYetInitialized.
-        protected override string ScriptContent => "try{rs.status();quit(0);}catch(e){quit(e.codeName===\"NotYetInitialized\"?0:1);}";
+        // rs.status() only answers once the final mongod is serving. The official
+        // image forks a temporary mongod during first-time initialization to create
+        // the root user. That process is not started with --replSet, so it never
+        // reports NotYetInitialized. mongosh throws the error and the legacy mongo
+        // shell returns it, so the script checks both.
+        protected override string ScriptContent => "var r;try{r=rs.status();}catch(e){r=e;}quit(r.ok===1||r.codeName===\"NotYetInitialized\"?0:1);";
     }
 
     /// <summary>
