@@ -49,6 +49,7 @@ internal sealed record ContainerMemberInfo(string Name, bool IsStatic);
 /// </summary>
 /// <param name="ImplementsAsyncLifetime">Whether the type implements xUnit.net's IAsyncLifetime.</param>
 /// <param name="ImplementsAsyncDisposable">Whether the type implements IAsyncDisposable.</param>
+/// <param name="ImplementsDisposable">Whether the type implements IDisposable.</param>
 /// <param name="BaseTypeWithContainers">A base type that declares instance [Container] members, if any.</param>
 /// <param name="IsInstancePerTestCase">Whether NUnit creates one instance of the type per test.</param>
 /// <param name="DeclaredNUnitHooks">The NUnit setup and teardown attributes that the type's own methods use.</param>
@@ -56,6 +57,7 @@ internal sealed record ContainerMemberInfo(string Name, bool IsStatic);
 internal sealed record TestClassTraits(
     bool ImplementsAsyncLifetime,
     bool ImplementsAsyncDisposable,
+    bool ImplementsDisposable,
     string? BaseTypeWithContainers,
     bool IsInstancePerTestCase,
     EquatableArray<string> DeclaredNUnitHooks,

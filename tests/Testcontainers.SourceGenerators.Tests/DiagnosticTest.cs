@@ -97,6 +97,47 @@ public sealed class DiagnosticTest
     }
 
     [Theory]
+    [InlineData(GeneratorRunner.XunitV3)]
+    [InlineData(GeneratorRunner.NUnit)]
+    public void StaticMemberInDerivedTypeReportsDiagnostic(string testFramework)
+    {
+        const string source = """
+            using System;
+            using DotNet.Testcontainers.Containers;
+            using Testcontainers.SourceGenerators;
+
+            namespace Sample
+            {
+                public partial class TestBase
+                {
+                    [Container]
+                    private static readonly IContainer Container = null;
+                }
+
+                public abstract class Middle : TestBase
+                {
+                }
+
+                public sealed partial class Test : Middle
+                {
+                }
+
+                public sealed partial class Test : IDisposable
+                {
+                    public void Dispose()
+                    {
+                    }
+                }
+            }
+            """;
+
+        var result = GeneratorRunner.Run(source, testFramework);
+
+        var diagnostic = result.AssertDiagnostic("TCSG003");
+        Assert.Contains("'Sample.TestBase' because the derived test class 'Sample.Test'", diagnostic.GetMessage());
+    }
+
+    [Theory]
     [InlineData("no supported test framework", new string[0])]
     [InlineData("more than one supported test framework", new[] { GeneratorRunner.XunitV3, GeneratorRunner.NUnit })]
     public void NoSingleTestFrameworkReportsDiagnostic(string reason, string[] testFrameworks)

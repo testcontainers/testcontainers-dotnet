@@ -20,6 +20,10 @@ internal static class TestClassParser
 
     private const string FixtureLifeCycleAttributeName = "NUnit.Framework.FixtureLifeCycleAttribute";
 
+    private const string TestFixtureAttributeName = "NUnit.Framework.TestFixtureAttribute";
+
+    private const string TestFixtureSourceAttributeName = "NUnit.Framework.TestFixtureSourceAttribute";
+
     private static readonly string[] HelperNames = { StartContainers, DisposeContainers, StartStaticContainers, DisposeStaticContainers };
 
     private static readonly string[] NUnitHooks = { "OneTimeSetUp", "OneTimeTearDown", "SetUp", "TearDown" };
@@ -56,6 +60,8 @@ internal static class TestClassParser
 
         var containerInterface = compilation.GetTypeByMetadataName(ContainerInterfaceName);
 
+        var hasMoreThanOneNUnitFixture = HasMoreThanOneNUnitFixture(type, compilation);
+
         foreach (var member in members)
         {
             var memberType = GetMemberType(member);
@@ -69,7 +75,11 @@ internal static class TestClassParser
 
             if (member.IsStatic && type.IsAbstract)
             {
-                errors.Add(DiagnosticInfo.Create(DiagnosticDescriptors.StaticMemberInAbstractType, location, member.Name, type.ToDisplayString()));
+                errors.Add(DiagnosticInfo.Create(DiagnosticDescriptors.StaticMemberInBaseType, location, member.Name, type.ToDisplayString(), "every derived test class"));
+            }
+            else if (member.IsStatic && hasMoreThanOneNUnitFixture)
+            {
+                errors.Add(DiagnosticInfo.Create(DiagnosticDescriptors.StaticMemberInParameterizedFixture, location, member.Name, type.ToDisplayString()));
             }
         }
 
@@ -80,6 +90,7 @@ internal static class TestClassParser
         var traits = new TestClassTraits(
             type.AllInterfaces.Any(@interface => "Xunit.IAsyncLifetime".Equals(@interface.ToDisplayString(), StringComparison.Ordinal)),
             type.AllInterfaces.Any(@interface => "System.IAsyncDisposable".Equals(@interface.ToDisplayString(), StringComparison.Ordinal)),
+            type.AllInterfaces.Any(@interface => @interface.SpecialType == SpecialType.System_IDisposable),
             GetBaseTypeWithContainers(type),
             IsInstancePerTestCase(type, compilation),
             new EquatableArray<string>(GetDeclaredNUnitHooks(type)),
@@ -95,6 +106,58 @@ internal static class TestClassParser
             new EquatableArray<ContainerMemberInfo>(members.Select(member => new ContainerMemberInfo(Escape(member.Name), member.IsStatic))),
             traits,
             new EquatableArray<DiagnosticInfo>(errors));
+    }
+
+    /// <summary>
+    /// Finds the problems of a test class that inherits the generated setup
+    /// and teardown methods of a base type with [Container] members.
+    /// </summary>
+    public static EquatableArray<DiagnosticInfo> ParseDerivedType(GeneratorSyntaxContext context, CancellationToken ct)
+    {
+        var declaration = (TypeDeclarationSyntax)context.Node;
+
+        // An abstract type does not run tests itself. The test classes that
+        // derive from it report the problems.
+        if (!(context.SemanticModel.GetDeclaredSymbol(declaration, ct) is INamedTypeSymbol type) || type.IsAbstract || !IsFirstDeclarationWithBaseList(type, declaration, ct))
+        {
+            return default;
+        }
+
+        var compilation = context.SemanticModel.Compilation;
+
+        var location = LocationInfo.From(declaration.Identifier.GetLocation());
+
+        var errors = new List<DiagnosticInfo>();
+
+        for (var baseType = type.BaseType; baseType != null && baseType.SpecialType != SpecialType.System_Object; baseType = baseType.BaseType)
+        {
+            var members = GetContainerMembers(baseType).ToList();
+
+            // An abstract base type reports its static members itself.
+            if (!baseType.IsAbstract)
+            {
+                foreach (var member in members.Where(member => member.IsStatic))
+                {
+                    errors.Add(DiagnosticInfo.Create(DiagnosticDescriptors.StaticMemberInBaseType, location, member.Name, baseType.ToDisplayString(), $"the derived test class '{type.ToDisplayString()}'"));
+                }
+            }
+
+            // NUnit rejects instance [OneTimeSetUp] methods with
+            // LifeCycle.InstancePerTestCase. With LifeCycle.SingleInstance,
+            // [SetUp] would start the containers of the shared instance again
+            // after [TearDown] disposed them.
+            if (members.Any(member => !member.IsStatic) && !CallsHelpers(baseType, ct, StartContainers, DisposeContainers))
+            {
+                var isInstancePerTestCase = IsInstancePerTestCase(type, compilation);
+
+                if (isInstancePerTestCase != IsInstancePerTestCase(baseType, compilation))
+                {
+                    errors.Add(DiagnosticInfo.Create(DiagnosticDescriptors.FixtureLifeCycleMismatch, location, type.ToDisplayString(), baseType.ToDisplayString(), isInstancePerTestCase ? "InstancePerTestCase" : "SingleInstance"));
+                }
+            }
+        }
+
+        return new EquatableArray<DiagnosticInfo>(errors);
     }
 
     private static IEnumerable<ISymbol> GetContainerMembers(INamedTypeSymbol type)
@@ -123,6 +186,39 @@ internal static class TestClassParser
             .ToList();
 
         return declarations.Count > 0 && declarations.All(declaration => declaration.Modifiers.Any(SyntaxKind.PartialKeyword));
+    }
+
+    private static bool IsFirstDeclarationWithBaseList(INamedTypeSymbol type, TypeDeclarationSyntax declaration, CancellationToken ct)
+    {
+        // More than one declaration of a partial type can list base types.
+        // Only the first one reports the problems of the type.
+        var first = type.DeclaringSyntaxReferences
+            .Select(reference => reference.GetSyntax(ct))
+            .OfType<TypeDeclarationSyntax>()
+            .First(current => current.BaseList != null);
+
+        return first.SyntaxTree == declaration.SyntaxTree && first.Span == declaration.Span;
+    }
+
+    private static bool HasMoreThanOneNUnitFixture(INamedTypeSymbol type, Compilation compilation)
+    {
+        // Each constructed generic type has its own static fields,
+        // and with that its own containers.
+        for (var current = type; current != null; current = current.ContainingType)
+        {
+            if (current.TypeParameters.Length > 0)
+            {
+                return false;
+            }
+        }
+
+        var testFixtureAttributeType = compilation.GetTypeByMetadataName(TestFixtureAttributeName);
+        var testFixtureSourceAttributeType = compilation.GetTypeByMetadataName(TestFixtureSourceAttributeName);
+
+        var attributes = type.GetAttributes();
+
+        return (testFixtureAttributeType != null && attributes.Count(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, testFixtureAttributeType)) > 1)
+            || (testFixtureSourceAttributeType != null && FindAttribute(attributes, testFixtureSourceAttributeType) != null);
     }
 
     private static IEnumerable<INamedTypeSymbol> GetContainingTypes(INamedTypeSymbol type)
@@ -159,21 +255,16 @@ internal static class TestClassParser
 
     private static string GetHintName(INamedTypeSymbol type)
     {
-        var name = string.Join(".", GetContainingTypes(type).Select(current => current.MetadataName));
+        // The CLR metadata name, such as Sample.Outer+Test`1, is unique within
+        // the compilation and contains only characters that hint names allow.
+        var name = string.Join("+", GetContainingTypes(type).Select(current => current.MetadataName));
 
-        if (!type.ContainingNamespace.IsGlobalNamespace)
+        for (var current = type.ContainingNamespace; !current.IsGlobalNamespace; current = current.ContainingNamespace)
         {
-            name = type.ContainingNamespace.ToDisplayString() + "." + name;
+            name = current.MetadataName + "." + name;
         }
 
-        var hintName = new StringBuilder(name.Length);
-
-        foreach (var character in name)
-        {
-            hintName.Append(char.IsLetterOrDigit(character) || character == '.' ? character : '_');
-        }
-
-        return hintName.Append(".Containers.g.cs").ToString();
+        return name + ".Containers.g.cs";
     }
 
     private static string? GetBaseTypeWithContainers(INamedTypeSymbol type)
@@ -262,21 +353,58 @@ internal static class TestClassParser
             .OrderBy(name => name, StringComparer.Ordinal);
     }
 
+    private static bool CallsHelpers(INamedTypeSymbol type, CancellationToken ct, params string[] helpers)
+    {
+        var calledHelpers = GetCalledHelpers(type, ct).ToList();
+        return helpers.All(calledHelpers.Contains);
+    }
+
     private static IEnumerable<string> GetCalledHelpers(INamedTypeSymbol type, CancellationToken ct)
     {
+        // A nested type calls the helpers of its own [Container] members.
         return type.DeclaringSyntaxReferences
-            .SelectMany(reference => reference.GetSyntax(ct).DescendantNodes())
+            .Select(reference => reference.GetSyntax(ct))
+            .SelectMany(declaration => declaration.DescendantNodes(node => node == declaration || !(node is BaseTypeDeclarationSyntax)))
             .OfType<InvocationExpressionSyntax>()
-            .Select(invocation => invocation.Expression switch
-            {
-                IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
-                MemberAccessExpressionSyntax memberAccess => memberAccess.Name.Identifier.ValueText,
-                _ => null,
-            })
+            .Select(invocation => GetHelperName(invocation, type))
             .Where(name => name != null && HelperNames.Contains(name, StringComparer.Ordinal))
             .Select(name => name!)
             .Distinct()
             .OrderBy(name => name, StringComparer.Ordinal);
+    }
+
+    private static string? GetHelperName(InvocationExpressionSyntax invocation, INamedTypeSymbol type)
+    {
+        // Count only the calls that start or dispose the containers of this
+        // instance or type: without a receiver, on this, or on the type.
+        switch (invocation.Expression)
+        {
+            case IdentifierNameSyntax identifier:
+                return identifier.Identifier.ValueText;
+            case MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } memberAccess:
+                return memberAccess.Name.Identifier.ValueText;
+            case MemberAccessExpressionSyntax memberAccess when type.Name.Equals(GetUnqualifiedName(memberAccess.Expression), StringComparison.Ordinal):
+                return memberAccess.Name.Identifier.ValueText;
+            default:
+                return null;
+        }
+    }
+
+    private static string? GetUnqualifiedName(ExpressionSyntax expression)
+    {
+        // A qualified type name in an expression, such as Sample.Test or
+        // global::Sample.Test, is a member access.
+        switch (expression)
+        {
+            case SimpleNameSyntax name:
+                return name.Identifier.ValueText;
+            case MemberAccessExpressionSyntax memberAccess:
+                return memberAccess.Name.Identifier.ValueText;
+            case AliasQualifiedNameSyntax aliasQualifiedName:
+                return aliasQualifiedName.Name.Identifier.ValueText;
+            default:
+                return null;
+        }
     }
 
     private static string Escape(string identifier)

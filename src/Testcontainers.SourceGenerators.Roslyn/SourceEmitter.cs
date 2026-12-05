@@ -125,11 +125,9 @@ internal sealed class SourceEmitter
                     _body.OpenBlock($"{ValueTask} {XunitAsyncLifetime}.InitializeAsync()")
                         .Line($"return new {ValueTask}({TestClassParser.StartContainers}({XunitV3CancellationToken}));")
                         .CloseBlock()
-                        .Line()
-                        .OpenBlock($"{ValueTask} global::System.IAsyncDisposable.DisposeAsync()")
-                        .Line($"return {TestClassParser.DisposeContainers}();")
-                        .CloseBlock()
                         .Line();
+
+                    WriteXunitV3DisposeAsync();
                 }
                 else
                 {
@@ -182,6 +180,35 @@ internal sealed class SourceEmitter
             _body.CloseBlock()
                 .Line();
         }
+    }
+
+    private void WriteXunitV3DisposeAsync()
+    {
+        const string disposeAsync = "global::System.IAsyncDisposable.DisposeAsync()";
+
+        if (!_testClass.Traits.ImplementsDisposable)
+        {
+            _body.OpenBlock($"{ValueTask} {disposeAsync}")
+                .Line($"return {TestClassParser.DisposeContainers}();")
+                .CloseBlock()
+                .Line();
+
+            return;
+        }
+
+        // xUnit.net v3 does not call Dispose() on a type that implements
+        // IAsyncDisposable. Call it after the containers, in the same
+        // order as xUnit.net v2 disposes a type that implements
+        // IAsyncLifetime and IDisposable.
+        _body.OpenBlock($"async {ValueTask} {disposeAsync}")
+            .OpenBlock("try")
+            .Line($"await {TestClassParser.DisposeContainers}();")
+            .CloseBlock()
+            .OpenBlock("finally")
+            .Line("((global::System.IDisposable)this).Dispose();")
+            .CloseBlock()
+            .CloseBlock()
+            .Line();
     }
 
     private string? GetImplementedXunitInterface(bool isV3)

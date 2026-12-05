@@ -89,6 +89,50 @@ public sealed class XunitGeneratorTest
     }
 
     [Fact]
+    public void TypesWithSimilarNamesGetDistinctHintNames()
+    {
+        const string source = """
+            using DotNet.Testcontainers.Containers;
+            using Testcontainers.SourceGenerators;
+
+            namespace @class
+            {
+                public sealed partial class Test<T>
+                {
+                    [Container]
+                    private readonly IContainer _container = null;
+                }
+
+                public sealed partial class Test_1
+                {
+                    [Container]
+                    private readonly IContainer _container = null;
+                }
+
+                public sealed partial class Outer
+                {
+                    public sealed partial class Test
+                    {
+                        [Container]
+                        private readonly IContainer _container = null;
+                    }
+                }
+
+                public sealed partial class Outer_Test
+                {
+                    [Container]
+                    private readonly IContainer _container = null;
+                }
+            }
+            """;
+
+        var result = GeneratorRunner.Run(source, GeneratorRunner.XunitV3);
+
+        result.AssertSuccess();
+        Assert.Equal(["class.Outer+Test.Containers.g.cs", "class.Outer_Test.Containers.g.cs", "class.Test_1.Containers.g.cs", "class.Test`1.Containers.g.cs"], result.HintNames.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void ExistingAsyncLifetimeReportsDiagnostic()
     {
         const string source = """
@@ -211,6 +255,37 @@ public sealed class XunitGeneratorTest
 
         var diagnostic = result.AssertDiagnostic("TCSG004");
         Assert.Contains("'System.IAsyncDisposable'", diagnostic.GetMessage());
+    }
+
+    [Theory]
+    [InlineData(GeneratorRunner.XunitV2, false)]
+    [InlineData(GeneratorRunner.XunitV3, true)]
+    public void ExistingDisposableIsDisposedAfterContainers(string testFramework, bool callsDispose)
+    {
+        const string source = """
+            using System;
+            using DotNet.Testcontainers.Containers;
+            using Testcontainers.SourceGenerators;
+
+            namespace Sample
+            {
+                public sealed partial class Test : IDisposable
+                {
+                    [Container]
+                    private readonly IContainer _container = null;
+
+                    public void Dispose()
+                    {
+                    }
+                }
+            }
+            """;
+
+        var result = GeneratorRunner.Run(source, testFramework);
+
+        result.AssertSuccess();
+        Assert.Contains("Xunit.IAsyncLifetime", result.GetInterfaces("Sample.Test"));
+        Assert.Equal(callsDispose, result.GeneratedSource.Contains("((global::System.IDisposable)this).Dispose();", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -81,6 +81,22 @@ internal static class GeneratorRunner
             {
             }
 
+            [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
+            public sealed class TestFixtureAttribute : Attribute
+            {
+                public TestFixtureAttribute(params object[] arguments)
+                {
+                }
+            }
+
+            [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
+            public sealed class TestFixtureSourceAttribute : Attribute
+            {
+                public TestFixtureSourceAttribute(string sourceName)
+                {
+                }
+            }
+
             public enum LifeCycle
             {
                 SingleInstance,
@@ -117,29 +133,41 @@ internal static class GeneratorRunner
 
     public static GeneratorResult Run(string source, params string[] testFrameworks)
     {
-        var frameworkReferences = testFrameworks
-            .Select(testFramework => CSharpCompilation.Create(AssemblyNames[testFramework], [CSharpSyntaxTree.ParseText(testFramework)], References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)))
-            .Select(compilation => compilation.ToMetadataReference());
-
-        var compilation = CSharpCompilation.Create(
-            "Sample",
-            [CSharpSyntaxTree.ParseText(source, ParseOptions)],
-            References.Concat(frameworkReferences),
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-
-        var driver = CSharpGeneratorDriver.Create([new ContainerGenerator().AsSourceGenerator()], parseOptions: ParseOptions)
-            .RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var generatorDiagnostics);
+        var driver = CreateDriver()
+            .RunGeneratorsAndUpdateCompilation(CreateCompilation(source, testFrameworks), out var outputCompilation, out var generatorDiagnostics);
 
         var generatedSources = driver.GetRunResult().Results
             .SelectMany(result => result.GeneratedSources)
-            .Select(generatedSource => generatedSource.SourceText.ToString())
             .ToList();
 
         var compilationErrors = outputCompilation.GetDiagnostics()
             .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .ToList();
 
-        return new GeneratorResult(outputCompilation, generatorDiagnostics, compilationErrors, generatedSources);
+        return new GeneratorResult(
+            outputCompilation,
+            generatorDiagnostics,
+            compilationErrors,
+            generatedSources.Select(generatedSource => generatedSource.SourceText.ToString()).ToList(),
+            generatedSources.Select(generatedSource => generatedSource.HintName).ToList());
+    }
+
+    public static Compilation CreateCompilation(string source, params string[] testFrameworks)
+    {
+        var frameworkReferences = testFrameworks
+            .Select(testFramework => CSharpCompilation.Create(AssemblyNames[testFramework], [CSharpSyntaxTree.ParseText(testFramework)], References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)))
+            .Select(compilation => compilation.ToMetadataReference());
+
+        return CSharpCompilation.Create(
+            "Sample",
+            [CSharpSyntaxTree.ParseText(source, ParseOptions)],
+            References.Concat(frameworkReferences),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+    }
+
+    public static GeneratorDriver CreateDriver()
+    {
+        return CSharpGeneratorDriver.Create([new ContainerGenerator().AsSourceGenerator()], parseOptions: ParseOptions, driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
     }
 
     private static ImmutableArray<MetadataReference> GetReferences()
@@ -171,7 +199,8 @@ internal sealed record GeneratorResult(
     Compilation Compilation,
     ImmutableArray<Diagnostic> GeneratorDiagnostics,
     IReadOnlyList<Diagnostic> CompilationErrors,
-    IReadOnlyList<string> GeneratedSources)
+    IReadOnlyList<string> GeneratedSources,
+    IReadOnlyList<string> HintNames)
 {
     public string GeneratedSource => Assert.Single(GeneratedSources);
 

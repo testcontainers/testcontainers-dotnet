@@ -72,7 +72,9 @@ NUnit runs setup methods with the same attribute in one class in any order. If y
 |---------|----------|---------------------------------------------------------------------------------------------------------------------|
 | TCSG001 | Error    | The class, or a class that contains it, is not `partial`.                                                           |
 | TCSG002 | Error    | The type of a `[Container]` member does not implement `IContainer`.                                                 |
-| TCSG003 | Error    | A static `[Container]` member is declared in an abstract class. Each derived test class would dispose the shared container. |
+| TCSG003 | Error    | A static `[Container]` member is declared in an abstract class, or in a class that another test class derives from. Each test class would start and dispose the shared container. |
 | TCSG004 | Error    | The class already implements `IAsyncLifetime` (or `IAsyncDisposable` in xUnit.net v3), or a base class declares instance `[Container]` members. |
 | TCSG005 | Warning  | The class declares its own NUnit setup or teardown method for the same lifecycle.                                   |
 | TCSG006 | Warning  | The project references none or more than one of the supported test frameworks.                                     |
+| TCSG007 | Error    | A static `[Container]` member is declared in an NUnit class with more than one fixture (several `[TestFixture]` attributes or `[TestFixtureSource]`). Each fixture would start and dispose the shared container. Use an instance member instead. |
+| TCSG008 | Error    | An NUnit class uses a different `FixtureLifeCycle` than the base class that declares its `[Container]` members. |
