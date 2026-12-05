@@ -77,6 +77,8 @@
         <Project Path="src/Testcontainers.Seq/Testcontainers.Seq.csproj"/>
         <Project Path="src/Testcontainers.ServiceBus/Testcontainers.ServiceBus.csproj"/>
         <Project Path="src/Testcontainers.Sftp/Testcontainers.Sftp.csproj"/>
+        <Project Path="src/Testcontainers.SourceGenerators/Testcontainers.SourceGenerators.csproj"/>
+        <Project Path="src/Testcontainers.SourceGenerators.Roslyn/Testcontainers.SourceGenerators.Roslyn.csproj"/>
         <Project Path="src/Testcontainers.Spanner/Testcontainers.Spanner.csproj"/>
         <Project Path="src/Testcontainers.Temporal/Testcontainers.Temporal.csproj"/>
         <Project Path="src/Testcontainers.Toxiproxy/Testcontainers.Toxiproxy.csproj"/>
@@ -158,6 +160,10 @@
         <Project Path="tests/Testcontainers.Seq.Tests/Testcontainers.Seq.Tests.csproj"/>
         <Project Path="tests/Testcontainers.ServiceBus.Tests/Testcontainers.ServiceBus.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Sftp.Tests/Testcontainers.Sftp.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.SourceGenerators.NUnit.Tests/Testcontainers.SourceGenerators.NUnit.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.SourceGenerators.Tests/Testcontainers.SourceGenerators.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.SourceGenerators.Xunit.Tests/Testcontainers.SourceGenerators.Xunit.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.SourceGenerators.XunitV3.Tests/Testcontainers.SourceGenerators.XunitV3.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Spanner.Tests/Testcontainers.Spanner.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Temporal.Tests/Testcontainers.Temporal.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Tests/Testcontainers.Tests.csproj"/>

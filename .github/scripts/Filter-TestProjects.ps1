@@ -62,6 +62,13 @@ $XUNIT_MODULES = @(
     "Testcontainers.XunitV3"
 )
 
+$SOURCE_GENERATORS_MODULES = @(
+    "Testcontainers.SourceGenerators",
+    "Testcontainers.SourceGenerators.NUnit",
+    "Testcontainers.SourceGenerators.Xunit",
+    "Testcontainers.SourceGenerators.XunitV3"
+)
+
 function Should-RunTests {
     param ([string]$ModuleName)
 
@@ -101,6 +108,12 @@ function Should-RunTests {
     # Rule 6: xUnit integration variants.
     If ($ModuleName -In $XUNIT_MODULES -And ($script:allChangedFiles | Where-Object { $_ -Match '^(src|tests)/Testcontainers\.Xunit(V3)?' })) {
         Write-Host "Running '$ModuleName': xUnit module changes detected."
+        return $True
+    }
+
+    # Rule 7: Source generator and its test framework integrations.
+    If ($ModuleName -In $SOURCE_GENERATORS_MODULES -And ($script:allChangedFiles | Where-Object { $_ -Match '^(src|tests)/Testcontainers\.SourceGenerators' })) {
+        Write-Host "Running '$ModuleName': source generator changes detected."
         return $True
     }
 
