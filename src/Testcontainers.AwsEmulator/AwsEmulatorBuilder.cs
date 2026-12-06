@@ -21,7 +21,7 @@ public sealed class AwsEmulatorBuilder : ContainerBuilder<AwsEmulatorBuilder, Aw
     /// </summary>
     /// <param name="image">
     /// The full Docker image name, including the image repository and tag
-    /// (e.g., <c>ghcr.io/xsavikx/aws-emulator:1.0.509.1-20261118.43</c>).
+    /// (e.g., <c>ghcr.io/xsavikx/aws-emulator:1.0.631.1-20261126.81</c>).
     /// </param>
     /// <remarks>
     /// AWS does not publish an official AWS Emulator image yet. Docker image tags
