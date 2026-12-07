@@ -34,16 +34,10 @@ public abstract class MongoDbReplicaSetReuseTest : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        await Task.WhenAll(_containers
-            .Take(1)
-            .Select(container =>
-            {
-                // We do not want to leak resources, but `WithCleanUp(true)` cannot be used
-                // alongside `WithReuse(true)`. As a workaround, we set the `SessionId` using
-                // reflection afterward to delete the container.
-                container.AsDynamic()._configuration.SessionId = ResourceReaper.DefaultSessionId;
-                return container.DisposeAsync().AsTask();
-            }));
+        await DisposeAsyncCore()
+            .ConfigureAwait(false);
+
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -63,6 +57,21 @@ public abstract class MongoDbReplicaSetReuseTest : IAsyncLifetime
         Assert.True(0L.Equals(execResult.ExitCode), execResult.Stderr);
         Assert.Empty(execResult.Stderr);
         Assert.Single(_containers.Select(container => container.Id).Distinct());
+    }
+
+    protected virtual async ValueTask DisposeAsyncCore()
+    {
+        await Task.WhenAll(_containers
+            .Take(1)
+            .Select(container =>
+            {
+                // We do not want to leak resources, but `WithCleanUp(true)` cannot be used
+                // alongside `WithReuse(true)`. As a workaround, we set the `SessionId` using
+                // reflection afterward to delete the container.
+                container.AsDynamic()._configuration.SessionId = ResourceReaper.DefaultSessionId;
+                return container.DisposeAsync().AsTask();
+            }))
+            .ConfigureAwait(false);
     }
 
     [UsedImplicitly]
