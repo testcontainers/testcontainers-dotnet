@@ -20,7 +20,13 @@ $testProjects = Get-ChildItem -Path 'tests' -Directory `
         $runsOn = If (Test-Path -LiteralPath $runsOnFilePath) { [string](Get-Content -LiteralPath $runsOnFilePath) } Else { '' }
 
         $containerRuntimesFilePath = Join-Path -Path $_.FullName -ChildPath '.container-runtimes'
-        $containerRuntimes = If (Test-Path -LiteralPath $containerRuntimesFilePath) { Get-Content -LiteralPath $containerRuntimesFilePath | % { $_.Trim() } | ? { $_ } } Else { @('docker') }
+        $containerRuntimes = If (Test-Path -LiteralPath $containerRuntimesFilePath) { @(Get-Content -LiteralPath $containerRuntimesFilePath | % { $_.Trim() } | ? { $_ }) } Else { @('docker') }
+
+        # An empty '.container-runtimes' file would silently remove the test project from the CI.
+        If ($containerRuntimes.Count -Eq 0) {
+            Write-Error "Please add at least one container runtime to the '.container-runtimes' configuration file of the test project: $name"
+            Exit 1
+        }
 
         ForEach ($containerRuntime In $containerRuntimes) {
             [PSCustomObject]@{ 'name' = $name; 'runs-on' = $runsOn; 'container-runtime' = $containerRuntime }
