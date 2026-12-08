@@ -1,0 +1,33 @@
+name: Setup Container Runtime
+description: Prepares the container runtime the tests run against.
+
+inputs:
+  container-runtime:
+    description: The container runtime to prepare (docker or podman).
+    required: true
+
+runs:
+  using: composite
+
+  steps:
+    - name: Validate Container Runtime
+      if: ${{ !contains(fromJSON('["docker", "podman"]'), inputs.container-runtime) }}
+      run: |
+        echo "::error::Unsupported container runtime '$CONTAINER_RUNTIME'."
+        exit 1
+      shell: bash
+      env:
+        CONTAINER_RUNTIME: ${{ inputs.container-runtime }}
+
+    # Windows runners often report the Docker service as started before the
+    # engine accepts connections, causing flaky npipe timeouts.
+    # Wait until the daemon answers before running anything that talks to it.
+    - name: Wait for Docker Daemon
+      if: ${{ inputs.container-runtime == 'docker' }}
+      run: do { docker info *> $null; Start-Sleep 2 } until ($LASTEXITCODE -Eq 0)
+      shell: pwsh
+
+    - name: Setup Podman
+      if: ${{ inputs.container-runtime == 'podman' }}
+      run: ${{ github.action_path }}/setup-podman.sh
+      shell: bash

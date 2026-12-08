@@ -8,17 +8,29 @@
     throws an error if missing, and outputs filtered projects as compressed JSON.
 #>
 
-# Get 'runs-on' configuration for each test project.
+# Get 'runs-on' and container runtime configuration for each test project.
+# A test project runs against Docker unless its optional '.container-runtimes'
+# file lists other container runtimes (one per line).
 $testProjects = Get-ChildItem -Path 'tests' -Directory `
     | ? { $_.Name -Match '\.Tests$' } `
-    | % { $testProject = $_.Name; Join-Path -Path $_.FullName -ChildPath '.runs-on' } `
-    | % { If (Test-Path -LiteralPath $_) { Get-Content -LiteralPath $_ } Else { $Null } } `
-    | % { [PSCustomObject]@{ 'name' = ($testProject -Replace '\.Tests$', ''); 'runs-on' = [string]$_ } }
+    | % {
+        $name = $_.Name -Replace '\.Tests$', ''
+
+        $runsOnFilePath = Join-Path -Path $_.FullName -ChildPath '.runs-on'
+        $runsOn = If (Test-Path -LiteralPath $runsOnFilePath) { [string](Get-Content -LiteralPath $runsOnFilePath) } Else { '' }
+
+        $containerRuntimesFilePath = Join-Path -Path $_.FullName -ChildPath '.container-runtimes'
+        $containerRuntimes = If (Test-Path -LiteralPath $containerRuntimesFilePath) { Get-Content -LiteralPath $containerRuntimesFilePath | % { $_.Trim() } | ? { $_ } } Else { @('docker') }
+
+        ForEach ($containerRuntime In $containerRuntimes) {
+            [PSCustomObject]@{ 'name' = $name; 'runs-on' = $runsOn; 'container-runtime' = $containerRuntime }
+        }
+    }
 
 # Validate that all projects have a '.runs-on' configuration.
 $runsOnNotFound = $testProjects `
     | Where-Object 'runs-on' -Eq '' `
-    | Select-Object -ExpandProperty 'name'
+    | Select-Object -ExpandProperty 'name' -Unique
 
 If ($runsOnNotFound) {
     Write-Error "Please add a '.runs-on' configuration file to the test project:`n  $($runsOnNotFound -Join "`n  ")"
