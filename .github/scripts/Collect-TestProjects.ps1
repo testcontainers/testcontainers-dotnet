@@ -1,37 +1,31 @@
 <#
     .SYNOPSIS
-    Retrieves the GitHub Actions 'runs-on' configuration for each test project
-    and ensures all test projects have a valid configuration.
+    Retrieves the GitHub Actions 'runs-on' and container runtime configuration for
+    each test project and ensures all test projects have a valid configuration.
 
     .DESCRIPTION
-    Scans all test projects under 'tests', reads '.runs-on' for CI runner configuration,
-    throws an error if missing, and outputs filtered projects as compressed JSON.
+    Scans all test projects under 'tests', reads '.runs-on' for CI runner configuration
+    and the optional '.container-runtimes' for the container runtimes to run against,
+    throws an error if a configuration is missing or invalid, and outputs filtered
+    projects as compressed JSON, one entry per test project and container runtime.
 #>
+
+$SUPPORTED_CONTAINER_RUNTIMES = @(
+    "docker",
+    "podman"
+)
 
 # Get 'runs-on' and container runtime configuration for each test project.
 # A test project runs against Docker unless its optional '.container-runtimes'
-# file lists other container runtimes (one per line).
+# file lists other container runtimes (one per line). An empty file results in
+# an empty container runtime, which the validation below reports.
 $testProjects = Get-ChildItem -Path 'tests' -Directory `
     | ? { $_.Name -Match '\.Tests$' } `
-    | % {
-        $name = $_.Name -Replace '\.Tests$', ''
-
-        $runsOnFilePath = Join-Path -Path $_.FullName -ChildPath '.runs-on'
-        $runsOn = If (Test-Path -LiteralPath $runsOnFilePath) { [string](Get-Content -LiteralPath $runsOnFilePath) } Else { '' }
-
-        $containerRuntimesFilePath = Join-Path -Path $_.FullName -ChildPath '.container-runtimes'
-        $containerRuntimes = If (Test-Path -LiteralPath $containerRuntimesFilePath) { @(Get-Content -LiteralPath $containerRuntimesFilePath | % { $_.Trim() } | ? { $_ }) } Else { @('docker') }
-
-        # An empty '.container-runtimes' file would silently remove the test project from the CI.
-        If ($containerRuntimes.Count -Eq 0) {
-            Write-Error "Please add at least one container runtime to the '.container-runtimes' configuration file of the test project: $name"
-            Exit 1
-        }
-
-        ForEach ($containerRuntime In $containerRuntimes) {
-            [PSCustomObject]@{ 'name' = $name; 'runs-on' = $runsOn; 'container-runtime' = $containerRuntime }
-        }
-    }
+    | % { $testProject = $_; Join-Path -Path $_.FullName -ChildPath '.runs-on' } `
+    | % { If (Test-Path -LiteralPath $_) { Get-Content -LiteralPath $_ } Else { $Null } } `
+    | % { $runsOn = [string]$_; Join-Path -Path $testProject.FullName -ChildPath '.container-runtimes' } `
+    | % { If (Test-Path -LiteralPath $_) { "$(Get-Content -LiteralPath $_ -Raw)".Trim() -Split '\s+' } Else { 'docker' } } `
+    | % { [PSCustomObject]@{ 'name' = ($testProject.Name -Replace '\.Tests$', ''); 'runs-on' = $runsOn; 'container-runtime' = $_ } }
 
 # Validate that all projects have a '.runs-on' configuration.
 $runsOnNotFound = $testProjects `
@@ -40,6 +34,17 @@ $runsOnNotFound = $testProjects `
 
 If ($runsOnNotFound) {
     Write-Error "Please add a '.runs-on' configuration file to the test project:`n  $($runsOnNotFound -Join "`n  ")"
+    Exit 1
+}
+
+# Validate that all projects list supported container runtimes only. The CI does not
+# fail on container runtimes other than Docker, so it would hide a misspelled one.
+$containerRuntimeNotSupported = $testProjects `
+    | Where-Object 'container-runtime' -CNotIn $SUPPORTED_CONTAINER_RUNTIMES `
+    | % { "$($_.name) ('$($_.'container-runtime')')" }
+
+If ($containerRuntimeNotSupported) {
+    Write-Error "Please add one or more supported container runtimes ($($SUPPORTED_CONTAINER_RUNTIMES -Join ', ')) to the '.container-runtimes' configuration file of the test project:`n  $($containerRuntimeNotSupported -Join "`n  ")"
     Exit 1
 }
 

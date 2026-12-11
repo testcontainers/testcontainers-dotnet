@@ -161,7 +161,11 @@ namespace DotNet.Testcontainers.Tests.Unit
         const string reason = "The Docker CLI doesn't know about ~/.testcontainers.properties file.";
         var dockerHost = PropertiesFileConfiguration.Instance.GetDockerHost();
         var dockerContext = PropertiesFileConfiguration.Instance.GetDockerContext();
-        Skip = dockerHost != null || dockerContext != null ? reason : string.Empty;
+
+        if (dockerHost != null || dockerContext != null)
+        {
+          Skip = reason;
+        }
       }
     }
 
