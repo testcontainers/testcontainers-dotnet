@@ -285,6 +285,7 @@ namespace DotNet.Testcontainers.Tests.Unit
     }
 
     [Fact]
+    [Trait(ContainerRuntimes.Unsupported, ContainerRuntimes.Podman)]
     public async Task BuildTargetBuildsUpToExpectedTarget()
     {
       // Given
@@ -337,6 +338,7 @@ namespace DotNet.Testcontainers.Tests.Unit
     }
 
     [Fact]
+    [Trait(ContainerRuntimes.Unsupported, ContainerRuntimes.Podman)]
     public async Task BuildFailureIncludesDetailedErrorMessage()
     {
       // Given

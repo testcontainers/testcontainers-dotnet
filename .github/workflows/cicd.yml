@@ -63,6 +63,9 @@ jobs:
 
     runs-on: ${{ matrix.test-projects.runs-on }}
 
+    # Container runtimes other than Docker are experimental: their failures do not fail the workflow yet.
+    continue-on-error: ${{ matrix.test-projects.container-runtime != 'docker' }}
+
     env:
       # Lowest API version that GitHub runners support.
       DOCKER_API_VERSION: 1.44
@@ -82,13 +85,11 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
 
-      # Windows runners often report the Docker service as started before the
-      # engine accepts connections, causing flaky npipe timeouts.
-      # Wait until the daemon answers before running anything that talks to it.
-      - name: Wait for Docker Daemon
-        run: do { docker info *> $null; Start-Sleep 2 } until ($LASTEXITCODE -Eq 0)
-        shell: pwsh
+      - name: Setup Container Runtime
+        uses: ./.github/actions/setup-container-runtime
         timeout-minutes: 10
+        with:
+          container-runtime: ${{ matrix.test-projects.container-runtime }}
 
       - name: Restore NuGet Packages
         run: ./build.sh --target=Restore-NuGet-Packages
@@ -98,15 +99,18 @@ jobs:
         run: ./build.sh --target=Build --test-project=${{ matrix.test-projects.name }}
         shell: bash
 
+      # Skips the tests that are marked as unsupported for the current container runtime.
       - name: Run Tests
-        run: ./build.sh --target=Test --test-project=${{ matrix.test-projects.name }}
+        run: ./build.sh --target=Test --test-project=${{ matrix.test-projects.name }} --test-filter=UnsupportedContainerRuntime!=${{ matrix.test-projects.container-runtime }}
         shell: bash
 
+      # Only the Docker results keep the test project name, so the 'cd' job
+      # collects the same code coverage results as before.
       - name: Upload Test And Coverage Results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ${{ matrix.test-projects.name }}
+          name: ${{ matrix.test-projects.container-runtime == 'docker' && matrix.test-projects.name || format('{0}-{1}', matrix.test-projects.container-runtime, matrix.test-projects.name) }}
           path: test-results
 
   cd:

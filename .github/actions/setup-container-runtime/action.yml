@@ -1,0 +1,24 @@
+name: Setup Container Runtime
+description: Prepares the container runtime the tests run against.
+
+inputs:
+  container-runtime:
+    description: The container runtime to prepare. Collect-TestProjects.ps1 lists the supported container runtimes.
+    required: true
+
+runs:
+  using: composite
+
+  steps:
+    # Windows runners often report the Docker service as started before the
+    # engine accepts connections, causing flaky npipe timeouts.
+    # Wait until the daemon answers before running anything that talks to it.
+    - name: Wait for Docker Daemon
+      if: ${{ inputs.container-runtime == 'docker' }}
+      run: do { docker info *> $null; Start-Sleep 2 } until ($LASTEXITCODE -Eq 0)
+      shell: pwsh
+
+    - name: Setup Podman
+      if: ${{ inputs.container-runtime == 'podman' }}
+      run: ${{ github.action_path }}/setup-podman.sh
+      shell: bash
