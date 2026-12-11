@@ -39,8 +39,9 @@ If ($runsOnNotFound) {
 
 # Validate that all projects list supported container runtimes only. The CI does not
 # fail on container runtimes other than Docker, so it would hide a misspelled one.
+# Contains() compares ordinally. -CNotIn would accept invisible characters such as U+200B.
 $containerRuntimeNotSupported = $testProjects `
-    | Where-Object 'container-runtime' -CNotIn $SUPPORTED_CONTAINER_RUNTIMES `
+    | ? { -Not $SUPPORTED_CONTAINER_RUNTIMES.Contains($_.'container-runtime') } `
     | % { "$($_.name) ('$($_.'container-runtime')')" }
 
 If ($containerRuntimeNotSupported) {
