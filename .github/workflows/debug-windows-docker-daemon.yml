@@ -1,0 +1,123 @@
+name: Debug Windows Docker Daemon
+
+# Debug-only workflow, do not merge. GitHub-hosted Windows runners often time
+# out in the 'Wait for Docker Daemon' step. This workflow runs the same wait on
+# many runners, logs every attempt instead of discarding the output, collects
+# the Docker and Windows event logs, and tries a service restart and a
+# foreground dockerd to find out what recovers the daemon.
+
+on:
+  push:
+    branches: [ debug/windows-docker-daemon ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: read-all
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_USE_POLLING_FILE_WATCHER: true
+  NUGET_XMLDOC_MODE: skip
+  TZ: CET
+
+jobs:
+  debug:
+    name: ${{ matrix.runs-on }} (${{ matrix.run }})
+
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        # The CI runs on windows-2025. windows-2022 shows whether the problem
+        # belongs to one runner image.
+        runs-on: [ windows-2025, windows-2022 ]
+        run: [ 1, 2, 3, 4, 5, 6, 7, 8 ]
+
+    runs-on: ${{ matrix.runs-on }}
+
+    timeout-minutes: 40
+
+    defaults:
+      run:
+        shell: pwsh
+
+    env:
+      # Same value as the CI.
+      DOCKER_API_VERSION: 1.44
+      RUNNER_LABEL: ${{ matrix.runs-on }}
+      RUN_INDEX: ${{ matrix.run }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Snapshot Docker At Job Start
+        run: ./.github/scripts/Debug-DockerDaemon.ps1 -Action Snapshot
+
+      # The CI sets up .NET before it waits for the daemon. Keeps the same
+      # timing and disk load.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+
+      # Same 10-minute budget as the CI step.
+      - id: wait
+        name: Wait for Docker Daemon
+        run: ./.github/scripts/Debug-DockerDaemon.ps1 -Action Wait -TimeoutSeconds 600
+        timeout-minutes: 12
+
+      - id: restart
+        name: Restart Docker Service
+        if: ${{ !cancelled() && steps.wait.outputs.ready != 'true' }}
+        run: ./.github/scripts/Debug-DockerDaemon.ps1 -Action Restart -TimeoutSeconds 300
+        timeout-minutes: 8
+
+      - name: Run dockerd In Foreground
+        if: ${{ !cancelled() && steps.wait.outputs.ready != 'true' && steps.restart.outputs.ready != 'true' }}
+        run: ./.github/scripts/Debug-DockerDaemon.ps1 -Action Foreground -TimeoutSeconds 180
+        timeout-minutes: 6
+
+      - name: Collect Diagnostics
+        if: ${{ always() }}
+        run: ./.github/scripts/Debug-DockerDaemon.ps1 -Action Collect
+        timeout-minutes: 8
+
+      - name: Upload Diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docker-debug-${{ matrix.runs-on }}-${{ matrix.run }}
+          path: ${{ runner.temp }}/docker-debug
+
+      # Marks the job as failed when the CI step would have timed out, so the
+      # run overview shows which runners hit the problem.
+      - name: Verdict
+        if: ${{ !cancelled() && steps.wait.outputs.ready != 'true' }}
+        run: |
+          Write-Host '::error::The Docker daemon did not answer within 10 minutes. The CI step would have timed out.'
+          exit 1
+
+  summary:
+    needs: debug
+
+    if: ${{ always() }}
+
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download Diagnostics
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: docker-debug-*
+          path: docker-debug
+
+      - name: Summarize
+        run: ./.github/scripts/Debug-DockerDaemon.ps1 -Action Summarize -Path docker-debug
+        shell: pwsh
