@@ -5,13 +5,13 @@ namespace DotNet.Testcontainers.Commons;
 /// </summary>
 /// <remarks>
 /// Mark a test with <c>[Trait(ContainerRuntimes.Unsupported, ContainerRuntimes.Podman)]</c>
-/// to skip it on Podman. The values match the test project '.container-runtimes' files.
+/// to exclude it for Podman. The values match the test project '.runs-against' files.
 /// </remarks>
 [PublicAPI]
 public static class ContainerRuntimes
 {
     /// <summary>
-    /// Trait name. The CI skips a test if the trait value matches the container runtime of the job.
+    /// Trait name. The CI excludes a test if the trait value matches the container runtime of the job.
     /// </summary>
     public const string Unsupported = "UnsupportedContainerRuntime";
 

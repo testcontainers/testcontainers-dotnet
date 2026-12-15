@@ -2,7 +2,7 @@
 # Prepares rootless Podman as the container runtime for the tests.
 set -euo pipefail
 
-# Stop Docker, so that no test silently falls back to it.
+# Stop Docker to prevent tests from silently falling back to it.
 sudo systemctl stop docker.socket docker.service
 
 # The runner image may not include Podman.
@@ -24,7 +24,6 @@ mkdir -p "$podman_dir"
 # Serve the Docker-compatible API of Podman until the job ends.
 nohup podman system service --time=0 "unix://$socket_path" > "$podman_dir/service.log" 2>&1 &
 
-# Wait until the API answers before running anything that talks to it.
 for _ in $(seq 30); do
   if curl --silent --fail --unix-socket "$socket_path" http://localhost/_ping > /dev/null; then
     break
@@ -39,9 +38,10 @@ if ! curl --silent --fail --unix-socket "$socket_path" http://localhost/_ping > 
   exit 1
 fi
 
-# Point the Docker CLI and Testcontainers to Podman. Testcontainers mounts this socket
-# into Ryuk. A Docker context would not work here: Testcontainers treats a context
-# endpoint like Docker Desktop and mounts /var/run/docker.sock into Ryuk instead.
+# Point the Docker CLI and Testcontainers to Podman. Testcontainers mounts this
+# socket into Ryuk. A Docker context would not work here, because Testcontainers
+# treats a context endpoint like Docker Desktop and mounts /var/run/docker.sock
+# into Ryuk instead.
 echo "DOCKER_HOST=unix://$socket_path" >> "$GITHUB_ENV"
 
 podman version
