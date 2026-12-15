@@ -13,9 +13,11 @@ runs:
     # Windows runners often report the Docker service as started before the
     # engine accepts connections, causing flaky npipe timeouts.
     # Wait until the daemon answers before running anything that talks to it.
+    # If dockerd fails at boot, the service stays stopped, so start it again:
+    # https://github.com/actions/runner-images/issues/13729.
     - name: Wait for Docker Daemon
       if: ${{ inputs.container-runtime == 'docker' }}
-      run: do { docker info *> $null; Start-Sleep 2 } until ($LASTEXITCODE -Eq 0)
+      run: do { If ($IsWindows) { Get-Service docker | ? Status -Eq Stopped | Start-Service -Verbose -ErrorAction Continue }; docker info *> $null; Start-Sleep 2 } until ($LASTEXITCODE -Eq 0)
       shell: pwsh
 
     - name: Setup Podman
