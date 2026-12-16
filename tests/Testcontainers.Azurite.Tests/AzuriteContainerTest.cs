@@ -108,6 +108,112 @@ public abstract class AzuriteContainerTest : IAsyncLifetime
     }
     // # --8<-- [end:UseAzuriteContainer]
 
+    [Fact]
+    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+    public void NamedHostConnectionStringsMatchExistingEndpoints()
+    {
+        DotNet.Testcontainers.Configurations.IConnectionStringProvider provider = _azuriteContainer;
+
+        Assert.Equal(_azuriteContainer.GetBlobEndpoint(), provider.GetConnectionString("blob"));
+        Assert.Equal(_azuriteContainer.GetQueueEndpoint(), provider.GetConnectionString("queue"));
+        Assert.Equal(_azuriteContainer.GetTableEndpoint(), provider.GetConnectionString("table"));
+
+        Assert.Equal(_azuriteContainer.GetBlobEndpoint(), provider.GetConnectionString("blob", ConnectionMode.Host));
+        Assert.Equal(_azuriteContainer.GetQueueEndpoint(), provider.GetConnectionString("queue", ConnectionMode.Host));
+        Assert.Equal(_azuriteContainer.GetTableEndpoint(), provider.GetConnectionString("table", ConnectionMode.Host));
+    }
+
+    [Fact]
+    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+    public void NamedConnectionStringsPreserveDefaultAndErrorContracts()
+    {
+        DotNet.Testcontainers.Configurations.IConnectionStringProvider provider = _azuriteContainer;
+
+        var expected = _azuriteContainer.GetConnectionString();
+
+        Assert.Equal(expected, provider.GetConnectionString());
+        Assert.Equal(expected, provider.GetConnectionString(string.Empty));
+        Assert.Equal(expected, provider.GetConnectionString((string)null));
+
+        Assert.Throws<DotNet.Testcontainers.Containers.ConnectionStringNameNotSupportedException>(
+            () => provider.GetConnectionString("unknown"));
+
+        Assert.Throws<DotNet.Testcontainers.Containers.ConnectionStringNameNotSupportedException>(
+            () => provider.GetConnectionString("BLOB"));
+
+        foreach (var name in new[] { "blob", "queue", "table" })
+        {
+            Assert.Throws<DotNet.Testcontainers.Containers.ConnectionStringModeNotSupportedException>(
+                () => provider.GetConnectionString(name, ConnectionMode.Container));
+
+            Assert.Throws<DotNet.Testcontainers.Containers.ConnectionStringModeNotSupportedException>(
+                () => provider.GetConnectionString(name, (ConnectionMode)int.MaxValue));
+        }
+    }
+
+    [Fact]
+    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+    public async Task EstablishesNamedBlobServiceConnection()
+    {
+        DotNet.Testcontainers.Configurations.IConnectionStringProvider provider = _azuriteContainer;
+
+        var endpoint = new Uri(provider.GetConnectionString("blob"));
+        var credential = new Azure.Storage.StorageSharedKeyCredential(AzuriteBuilder.AccountName, AzuriteBuilder.AccountKey);
+        var options = new BlobClientOptions(BlobClientOptions.ServiceVersion.V2025_11_05);
+        options.Transport = _transport;
+
+        Assert.Equal(_scheme, endpoint.Scheme);
+
+        var client = new BlobServiceClient(endpoint, credential, options);
+
+        var properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
+            .ConfigureAwait(true);
+
+        Assert.False(HasError(properties));
+    }
+
+    [Fact]
+    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+    public async Task EstablishesNamedQueueServiceConnection()
+    {
+        DotNet.Testcontainers.Configurations.IConnectionStringProvider provider = _azuriteContainer;
+
+        var endpoint = new Uri(provider.GetConnectionString("queue"));
+        var credential = new Azure.Storage.StorageSharedKeyCredential(AzuriteBuilder.AccountName, AzuriteBuilder.AccountKey);
+        var options = new QueueClientOptions(QueueClientOptions.ServiceVersion.V2025_11_05);
+        options.Transport = _transport;
+
+        Assert.Equal(_scheme, endpoint.Scheme);
+
+        var client = new QueueServiceClient(endpoint, credential, options);
+
+        var properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
+            .ConfigureAwait(true);
+
+        Assert.False(HasError(properties));
+    }
+
+    [Fact]
+    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+    public async Task EstablishesNamedTableServiceConnection()
+    {
+        DotNet.Testcontainers.Configurations.IConnectionStringProvider provider = _azuriteContainer;
+
+        var endpoint = new Uri(provider.GetConnectionString("table"));
+        var credential = new Azure.Data.Tables.TableSharedKeyCredential(AzuriteBuilder.AccountName, AzuriteBuilder.AccountKey);
+        var options = new TableClientOptions();
+        options.Transport = _transport;
+
+        Assert.Equal(_scheme, endpoint.Scheme);
+
+        var client = new TableServiceClient(endpoint, credential, options);
+
+        var properties = await client.GetPropertiesAsync(TestContext.Current.CancellationToken)
+            .ConfigureAwait(true);
+
+        Assert.False(HasError(properties));
+    }
+
     protected virtual async ValueTask DisposeAsyncCore()
     {
         await _azuriteContainer.DisposeAsync()

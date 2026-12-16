@@ -4,7 +4,7 @@ The connection string provider API provides a standardized way to access and man
 
 !!! note
 
-    Testcontainers modules do not yet implement this feature. Developers can use the provider to define and manage their own connection strings or endpoints. Providers will be integrated by modules in future releases.
+    Connection string provider capabilities vary by module. Developers can also register custom providers to define and manage their own connection strings or endpoints.
 
 ## Example
 
@@ -24,6 +24,27 @@ var hostConnectionStringExplicit = container.GetConnectionString(ConnectionMode.
 // Container-to-container connection string
 var containerConnectionString = container.GetConnectionString(ConnectionMode.Container);
 ```
+
+## Named Azurite endpoints
+
+Azurite exposes named endpoints for its Blob, Queue, and Table services.
+After starting an Azurite container, access these endpoints through
+the connection string provider:
+
+```csharp
+IConnectionStringProvider provider = azuriteContainer;
+
+var connectionString = provider.GetConnectionString();
+
+var blobEndpoint = provider.GetConnectionString("blob");
+var queueEndpoint = provider.GetConnectionString("queue");
+var tableEndpoint = provider.GetConnectionString("table");
+```
+
+The names are case-sensitive and supported in `ConnectionMode.Host`.
+Each named value is a service endpoint URI, not an Azure Storage
+connection string containing credentials. The default connection string
+remains unchanged.
 
 ## Implementing a custom provider
 
