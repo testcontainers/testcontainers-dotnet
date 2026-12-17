@@ -253,6 +253,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       [Theory(SkipUnless = nameof(IsWindows), Skip = "Only Windows looks credential helpers up by their PATHEXT extension.")]
       [InlineData("password")]
       [InlineData("relative")]
+      [InlineData("shadowed")]
       public void ShouldGetAuthConfigFromScriptConfiguredWithoutExtension(string credHelperName)
       {
         // Given

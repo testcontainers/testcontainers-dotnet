@@ -8,8 +8,6 @@ namespace DotNet.Testcontainers.Builders
 
   internal static class DockerCredentialProcess
   {
-    private const string DefaultPathExt = ".COM;.EXE;.BAT;.CMD";
-
     public static string Get(string credentialProviderName, string hostname)
     {
       var dockerCredentialStartInfo = new ProcessStartInfo();
@@ -54,6 +52,8 @@ namespace DotNet.Testcontainers.Builders
     /// docker-credential-gcloud.cmd. Like the Docker CLI, the helper is looked up in the
     /// PATH directories with each PATHEXT extension and started by its full path. A script
     /// started by its full path can also find files next to it through its own location.
+    /// Only the extensions that Windows starts without the shell are looked up; a file that
+    /// needs another interpreter, such as a .vbs script, would fail to start.
     /// </remarks>
     /// <param name="fileName">The credential helper's file name.</param>
     /// <returns>The full path of the credential helper on Windows if it is found; otherwise, <paramref name="fileName" />.</returns>
@@ -64,8 +64,14 @@ namespace DotNet.Testcontainers.Builders
         return fileName;
       }
 
-      var pathExtensions = (Environment.GetEnvironmentVariable("PATHEXT") ?? DefaultPathExt)
-        .Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
+      var startableExtensions = new[] { ".COM", ".EXE", ".BAT", ".CMD" };
+
+      var pathExt = Environment.GetEnvironmentVariable("PATHEXT");
+
+      var pathExtensions = pathExt == null ? startableExtensions : pathExt
+        .Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries)
+        .Where(pathExtension => startableExtensions.Contains(pathExtension, StringComparer.OrdinalIgnoreCase))
+        .ToArray();
 
       var hasPathExtension = pathExtensions.Any(pathExtension => fileName.EndsWith(pathExtension, StringComparison.OrdinalIgnoreCase));
 
