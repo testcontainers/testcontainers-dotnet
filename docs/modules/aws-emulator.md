@@ -70,6 +70,28 @@ The emulator accepts HTTPS requests only. Instead of accepting any certificate, 
 
     The certificate is valid for `localhost`, `127.0.0.1` and `::1`. If the Docker host is reached through another hostname or IP address, the certificate validation fails because of the name mismatch.
 
+## Call the emulator from another container
+
+A client in another container calls the emulator by its network alias, for example `https://aws:9297`. The certificate of the emulator does not contain this name, so the certificate validation fails ([aws/aws-emulator#23](https://github.com/aws/aws-emulator/issues/23)).
+
+The community image has an optional TLS front end for this case. Set `EMULATOR_TLS_NAMES` to the network aliases. The image then serves a certificate for these names and writes the CA that signs it to `tls-ca.pem`, next to `ca.pem`. `GetCertificateAsync()` and `GetConnectionString()` continue to work for clients on the host.
+
+=== "Create Container Instance"
+    ```csharp
+    --8<-- "tests/Testcontainers.AwsEmulator.Tests/AwsEmulatorContainerNetworkTest.cs:CreateAwsEmulatorNetworkContainer"
+    ```
+
+Copy `tls-ca.pem` into the other container and configure the client to trust it, for example with `AWS_CA_BUNDLE`:
+
+=== "Create AWS CLI Container"
+    ```csharp
+    --8<-- "tests/Testcontainers.AwsEmulator.Tests/AwsEmulatorContainerNetworkTest.cs:CreateAwsCliContainer"
+    ```
+
+!!! note
+
+    `EMULATOR_TLS_NAMES` needs the community image `1.0.631.1-20261126.81` or later. Other images can ignore the variable.
+
 ## Limitations
 
 Some AWS services return URLs or open additional listeners for their resources. These URLs contain the address and port of the emulator inside the container, and the module does not rewrite them or map the additional ports. For example, the SQS queue URL contains the container port. The AWS client uses it to identify the queue, but sends the requests to the configured service URL.
