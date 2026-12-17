@@ -249,6 +249,33 @@ namespace DotNet.Testcontainers.Tests.Unit
         Assert.Equal(expectedPassword, authConfig.Password);
         Assert.Equal(expectedIdentityToken, authConfig.IdentityToken);
       }
+
+      [Theory(SkipUnless = nameof(IsWindows), Skip = "Only Windows looks credential helpers up by their PATHEXT extension.")]
+      [InlineData("password")]
+      [InlineData("relative")]
+      public void ShouldGetAuthConfigFromScriptConfiguredWithoutExtension(string credHelperName)
+      {
+        // Given
+        var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"" + credHelperName + "\"}}";
+        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+        // When
+        var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
+        var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
+
+        // Then
+        Assert.NotNull(authConfig);
+        Assert.Equal("username", authConfig.Username);
+        Assert.Equal("password", authConfig.Password);
+      }
+
+      public static bool IsWindows
+      {
+        get
+        {
+          return OperatingSystem.IsWindows();
+        }
+      }
     }
 
     public sealed class CredentialLookupOrderTest : SetEnvVarPath, IDisposable

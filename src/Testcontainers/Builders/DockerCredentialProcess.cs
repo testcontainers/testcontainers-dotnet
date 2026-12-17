@@ -2,13 +2,18 @@ namespace DotNet.Testcontainers.Builders
 {
   using System;
   using System.Diagnostics;
+  using System.IO;
+  using System.Linq;
+  using System.Runtime.InteropServices;
 
   internal static class DockerCredentialProcess
   {
+    private const string DefaultPathExt = ".COM;.EXE;.BAT;.CMD";
+
     public static string Get(string credentialProviderName, string hostname)
     {
       var dockerCredentialStartInfo = new ProcessStartInfo();
-      dockerCredentialStartInfo.FileName = "docker-credential-" + credentialProviderName;
+      dockerCredentialStartInfo.FileName = GetFileName("docker-credential-" + credentialProviderName);
       dockerCredentialStartInfo.Arguments = "get";
       dockerCredentialStartInfo.RedirectStandardInput = true;
       dockerCredentialStartInfo.RedirectStandardOutput = true;
@@ -38,6 +43,60 @@ namespace DotNet.Testcontainers.Builders
       {
         dockerCredentialProcess.Dispose();
       }
+    }
+
+    /// <summary>
+    /// Gets the file name to start the credential helper with.
+    /// </summary>
+    /// <remarks>
+    /// Without the shell, Windows only finds an executable by its name when it ends with
+    /// .exe, but credential helpers are often scripts, such as the Google Cloud SDK's
+    /// docker-credential-gcloud.cmd. Like the Docker CLI, the helper is looked up in the
+    /// PATH directories with each PATHEXT extension and started by its full path. A script
+    /// started by its full path can also find files next to it through its own location.
+    /// </remarks>
+    /// <param name="fileName">The credential helper's file name.</param>
+    /// <returns>The full path of the credential helper on Windows if it is found; otherwise, <paramref name="fileName" />.</returns>
+    private static string GetFileName(string fileName)
+    {
+      if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+      {
+        return fileName;
+      }
+
+      var pathExtensions = (Environment.GetEnvironmentVariable("PATHEXT") ?? DefaultPathExt)
+        .Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
+
+      var hasPathExtension = pathExtensions.Any(pathExtension => fileName.EndsWith(pathExtension, StringComparison.OrdinalIgnoreCase));
+
+      var fileNames = hasPathExtension ? new[] { fileName } : pathExtensions.Select(pathExtension => fileName + pathExtension).ToArray();
+
+      var paths = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+        .Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
+
+      foreach (var path in paths)
+      {
+        foreach (var candidateFileName in fileNames)
+        {
+          string candidateFilePath;
+
+          try
+          {
+            candidateFilePath = Path.Combine(path.Trim('"'), candidateFileName);
+          }
+          catch (ArgumentException)
+          {
+            continue;
+          }
+
+          if (File.Exists(candidateFilePath))
+          {
+            return candidateFilePath;
+          }
+        }
+      }
+
+      return fileName;
     }
   }
 }
