@@ -15,7 +15,7 @@ namespace DotNet.Testcontainers.Tests.Unit
   {
     public sealed class DockerContextConfigurationTests
     {
-      [Fact]
+      [SkipIfDockerCliEnvironmentIsSet]
       public void ReturnsActiveEndpointWhenDockerContextIsEmpty()
       {
         // Given
@@ -29,7 +29,7 @@ namespace DotNet.Testcontainers.Tests.Unit
         Assert.Equal(DockerCli.GetCurrentEndpoint(), currentEndpoint);
       }
 
-      [Fact]
+      [SkipIfDockerCliEnvironmentIsSet]
       public void ReturnsDefaultEndpointWhenDockerContextIsDefault()
       {
         // Given
@@ -120,7 +120,7 @@ namespace DotNet.Testcontainers.Tests.Unit
 
     public sealed class DockerHostConfigurationTests
     {
-      [Fact]
+      [SkipIfDockerCliEnvironmentIsSet]
       public void ReturnsActiveEndpointWhenDockerHostIsEmpty()
       {
         // Given
@@ -161,7 +161,29 @@ namespace DotNet.Testcontainers.Tests.Unit
         const string reason = "The Docker CLI doesn't know about ~/.testcontainers.properties file.";
         var dockerHost = PropertiesFileConfiguration.Instance.GetDockerHost();
         var dockerContext = PropertiesFileConfiguration.Instance.GetDockerContext();
-        Skip = dockerHost != null || dockerContext != null ? reason : string.Empty;
+
+        if (dockerHost != null || dockerContext != null)
+        {
+          Skip = reason;
+        }
+      }
+    }
+
+    private sealed class SkipIfDockerCliEnvironmentIsSet : FactAttribute
+    {
+      public SkipIfDockerCliEnvironmentIsSet(
+        [CallerFilePath] [CanBeNull] string sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
+      {
+        const string reason = "The Docker CLI uses the DOCKER_HOST and DOCKER_CONTEXT environment variables, which the configuration under test ignores.";
+        var dockerHost = EnvironmentConfiguration.Instance.GetDockerHost();
+        var dockerContext = EnvironmentConfiguration.Instance.GetDockerContext();
+
+        if (dockerHost != null || dockerContext != null)
+        {
+          Skip = reason;
+        }
       }
     }
 

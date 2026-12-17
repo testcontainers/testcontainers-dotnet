@@ -26,6 +26,7 @@ $PROTECTED_BRANCHES = @(
 )
 
 $GLOBAL_PATTERNS = @(
+    "^\.github/actions/",
     "^\.github/scripts/",
     "^\.github/workflows/",
     "^build/",

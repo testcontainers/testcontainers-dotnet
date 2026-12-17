@@ -567,6 +567,7 @@ namespace DotNet.Testcontainers.Containers
         .ConfigureAwait(false);
 
       CreatedTime = _container.Created;
+      StoppedTime = DateTime.TryParse(_container.State?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var stoppedTime) ? stoppedTime : default;
       Created?.Invoke(this, EventArgs.Empty);
     }
 
@@ -661,7 +662,7 @@ namespace DotNet.Testcontainers.Containers
 
       Logger.CompleteReadinessCheck(_container.ID);
 
-      StartedTime = DateTime.TryParse(_container.State.StartedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var startedTime) ? startedTime : DateTime.UtcNow;
+      StartedTime = DateTime.TryParse(_container.State.StartedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var startedTime) ? startedTime : default;
 
       if (_configuration.ConnectionStringProviderFactory != null)
       {
@@ -705,7 +706,7 @@ namespace DotNet.Testcontainers.Containers
         _container = new ContainerInspectResponse();
       }
 
-      StoppedTime = DateTime.TryParse(_container.State?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var stoppedTime) ? stoppedTime : DateTime.UtcNow;
+      StoppedTime = DateTime.TryParse(_container.State?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var stoppedTime) ? stoppedTime : default;
       Stopped?.Invoke(this, EventArgs.Empty);
     }
 
@@ -902,6 +903,12 @@ namespace DotNet.Testcontainers.Containers
 
       public override Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
       {
+        // Docker does not map the ports of an exited container.
+        if (TestcontainersStates.Exited == _parent.State)
+        {
+          return Task.FromResult(true);
+        }
+
         var boundPorts = _parent._container.NetworkSettings.Ports.Values.Where(portBindings => portBindings != null).SelectMany(portBinding => portBinding).Count(portBinding => !string.IsNullOrEmpty(portBinding.HostPort));
         return Task.FromResult(_parent._configuration.PortBindings == null || /* not configured */ _parent._configuration.PortBindings.Count == 0 || /* IPv4 or IPv6 */ _parent._configuration.PortBindings.Count == boundPorts || /* IPv4 and IPv6 */ 2 * _parent._configuration.PortBindings.Count == boundPorts);
       }

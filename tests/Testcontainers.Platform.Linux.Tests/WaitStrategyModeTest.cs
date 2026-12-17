@@ -4,9 +4,9 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
 {
     private readonly IContainer _container;
 
-    private WaitStrategyModeTest(WaitStrategyMode waitStrategyMode)
+    private WaitStrategyModeTest(WaitStrategyMode waitStrategyMode, ContainerBuilder containerBuilder)
     {
-        _container = new ContainerBuilder(CommonImages.Alpine)
+        _container = containerBuilder
             .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new WaitUntil(), o => o.WithMode(waitStrategyMode)))
             .Build();
     }
@@ -18,7 +18,7 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        await _container.DisposeAsync()
+        await DisposeAsyncCore()
             .ConfigureAwait(false);
 
         GC.SuppressFinalize(this);
@@ -29,28 +29,34 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
         return _container.DisposeAsync();
     }
 
-    public sealed class WaitStrategyModeRunningTest : WaitStrategyModeTest
+    public class WaitStrategyModeRunningTest : WaitStrategyModeTest
     {
         public WaitStrategyModeRunningTest()
-            : base(WaitStrategyMode.Running)
+            : this(new ContainerBuilder(CommonImages.Alpine))
+        {
+        }
+
+        protected WaitStrategyModeRunningTest(ContainerBuilder containerBuilder)
+            : base(WaitStrategyMode.Running, containerBuilder)
         {
         }
 
         [Fact]
-        public async Task StartAsyncShouldNotSucceedWhenContainerIsNotRunning()
+        public Task StartAsyncShouldNotSucceedWhenContainerIsNotRunning()
         {
-            var exception = await Record.ExceptionAsync(() => _container.StartAsync(TestContext.Current.CancellationToken))
-                .ConfigureAwait(true);
-
-            Assert.NotNull(exception);
-            Assert.IsType<ContainerNotRunningException>(exception);
+            return Assert.ThrowsAsync<ContainerNotRunningException>(() => _container.StartAsync(TestContext.Current.CancellationToken));
         }
     }
 
-    public sealed class WaitStrategyModeOneShotTest : WaitStrategyModeTest
+    public class WaitStrategyModeOneShotTest : WaitStrategyModeTest
     {
         public WaitStrategyModeOneShotTest()
-            : base(WaitStrategyMode.OneShot)
+            : this(new ContainerBuilder(CommonImages.Alpine))
+        {
+        }
+
+        protected WaitStrategyModeOneShotTest(ContainerBuilder containerBuilder)
+            : base(WaitStrategyMode.OneShot, containerBuilder)
         {
         }
 
@@ -61,6 +67,24 @@ public abstract class WaitStrategyModeTest : IAsyncLifetime
                 .ConfigureAwait(true);
 
             Assert.Null(exception);
+        }
+    }
+
+    public sealed class WaitStrategyModeRunningGitHubIssue1819Test : WaitStrategyModeRunningTest
+    {
+        // https://github.com/testcontainers/testcontainers-dotnet/issues/1819.
+        public WaitStrategyModeRunningGitHubIssue1819Test()
+            : base(new ContainerBuilder(CommonImages.Alpine).WithPortBinding(80, true))
+        {
+        }
+    }
+
+    public sealed class WaitStrategyModeOneShotGitHubIssue1819Test : WaitStrategyModeOneShotTest
+    {
+        // https://github.com/testcontainers/testcontainers-dotnet/issues/1819.
+        public WaitStrategyModeOneShotGitHubIssue1819Test()
+            : base(new ContainerBuilder(CommonImages.Alpine).WithPortBinding(80, true))
+        {
         }
     }
 
