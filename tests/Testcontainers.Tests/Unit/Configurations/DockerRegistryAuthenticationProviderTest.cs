@@ -250,28 +250,13 @@ namespace DotNet.Testcontainers.Tests.Unit
         Assert.Equal(expectedIdentityToken, authConfig.IdentityToken);
       }
 
-      [Fact]
-      public void ShouldGetAuthConfigFromScriptConfiguredWithoutExtension()
+      [Theory(SkipUnless = nameof(IsWindows), Skip = "Only Windows looks credential helpers up by their PATHEXT extension.")]
+      [InlineData("password")]
+      [InlineData("relative")]
+      public void ShouldGetAuthConfigFromScriptConfiguredWithoutExtension(string credHelperName)
       {
         // Given
-        var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"password\"}}";
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
-
-        // When
-        var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
-        var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
-
-        // Then
-        Assert.NotNull(authConfig);
-        Assert.Equal("username", authConfig.Username);
-        Assert.Equal("password", authConfig.Password);
-      }
-
-      [Fact(SkipUnless = nameof(IsWindows), Skip = "Other platforms already start a script by its full path.")]
-      public void ShouldStartScriptConfiguredWithoutExtensionByItsFullPath()
-      {
-        // Given
-        var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"relative\"}}";
+        var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"" + credHelperName + "\"}}";
         var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
         // When
@@ -290,6 +275,26 @@ namespace DotNet.Testcontainers.Tests.Unit
         {
           return OperatingSystem.IsWindows();
         }
+      }
+    }
+
+    public sealed class DockerCredentialProcessTest
+    {
+      [Theory]
+      [InlineData("docker-credential-password", "", "docker-credential-password.bat")]
+      [InlineData("docker-credential-relative", ".cmd", "docker-credential-relative.cmd")]
+      [InlineData("docker-credential-password", ".cmd", null)]
+      public void ShouldGetFilePath(string fileName, string envVarPathExt, string expectedFileName)
+      {
+        // Given
+        var envVarPath = Path.Combine(Environment.CurrentDirectory, "Assets", "credHelpers");
+        var expectedFilePath = expectedFileName == null ? fileName : Path.Combine(envVarPath, expectedFileName);
+
+        // When
+        var filePath = DockerCredentialProcess.GetFilePath(fileName, envVarPath, envVarPathExt);
+
+        // Then
+        Assert.Equal(expectedFilePath, filePath);
       }
     }
 
@@ -344,12 +349,6 @@ namespace DotNet.Testcontainers.Tests.Unit
           .Prepend(Path.Combine(Environment.CurrentDirectory, "Assets", "credHelpers"))
           .Prepend(Path.Combine(Environment.CurrentDirectory, "Assets", "credsStore"))
           .Distinct()));
-
-        // Only Windows sets PATHEXT; emulate it to look up the .sh scripts.
-        if (!OperatingSystem.IsWindows())
-        {
-          Environment.SetEnvironmentVariable("PATHEXT", ".sh");
-        }
       }
     }
 

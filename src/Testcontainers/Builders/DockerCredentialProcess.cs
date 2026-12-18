@@ -3,9 +3,12 @@ namespace DotNet.Testcontainers.Builders
   using System;
   using System.Diagnostics;
   using System.IO;
+  using System.Runtime.InteropServices;
 
   internal static class DockerCredentialProcess
   {
+    private const string DefaultPathExt = ".com;.exe;.bat;.cmd";
+
     public static string Get(string credentialProviderName, string hostname)
     {
       var dockerCredentialStartInfo = new ProcessStartInfo();
@@ -42,27 +45,23 @@ namespace DotNet.Testcontainers.Builders
     }
 
     /// <summary>
-    /// Gets the file name to start the credential helper with.
+    /// Gets the full path of the first file in the PATH directories whose name
+    /// is the file name followed by a PATHEXT extension.
     /// </summary>
     /// <remarks>
-    /// Without the shell, Windows only finds an executable by its name if it
-    /// ends with .exe, but credential helpers can be scripts, such as the
-    /// Google Cloud SDK's docker-credential-gcloud.cmd. Like the Docker CLI,
-    /// the helper is looked up with each PATHEXT extension in each PATH
-    /// directory and started by its full path, which a script needs to find
-    /// files next to it. Only Windows sets PATHEXT.
+    /// Like the Docker CLI, an empty PATHEXT falls back to .com;.exe;.bat;.cmd.
     /// </remarks>
-    /// <param name="fileName">The credential helper's file name.</param>
-    /// <returns>The full path of the credential helper if it is found; otherwise, <paramref name="fileName" />.</returns>
-    private static string GetFileName(string fileName)
+    /// <param name="fileName">The file name to look up.</param>
+    /// <param name="envVarPath">The value of the PATH environment variable.</param>
+    /// <param name="envVarPathExt">The value of the PATHEXT environment variable.</param>
+    /// <returns>The full path of the file if it is found; otherwise, <paramref name="fileName" />.</returns>
+    public static string GetFilePath(string fileName, string envVarPath, string envVarPathExt)
     {
-      var envVarPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-
-      var envVarPathExt = Environment.GetEnvironmentVariable("PATHEXT") ?? string.Empty;
+      var pathExt = string.IsNullOrEmpty(envVarPathExt) ? DefaultPathExt : envVarPathExt;
 
       var paths = envVarPath.Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
 
-      var pathExtensions = envVarPathExt.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+      var pathExtensions = pathExt.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
 
       foreach (var path in paths)
       {
@@ -88,6 +87,33 @@ namespace DotNet.Testcontainers.Builders
       }
 
       return fileName;
+    }
+
+    /// <summary>
+    /// Gets the file name to start the credential helper with.
+    /// </summary>
+    /// <remarks>
+    /// Without the shell, Windows only finds an executable by its name if it
+    /// ends with .exe, but credential helpers can be scripts, such as the
+    /// Google Cloud SDK's docker-credential-gcloud.cmd. Like the Docker CLI,
+    /// the helper is looked up with each PATHEXT extension in each PATH
+    /// directory and started by its full path, which a script needs to find
+    /// files next to it. Other platforms keep the file name.
+    /// </remarks>
+    /// <param name="fileName">The credential helper's file name.</param>
+    /// <returns>The full path of the credential helper on Windows if it is found; otherwise, <paramref name="fileName" />.</returns>
+    private static string GetFileName(string fileName)
+    {
+      if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+      {
+        return fileName;
+      }
+
+      var envVarPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+
+      var envVarPathExt = Environment.GetEnvironmentVariable("PATHEXT") ?? string.Empty;
+
+      return GetFilePath(fileName, envVarPath, envVarPathExt);
     }
   }
 }
