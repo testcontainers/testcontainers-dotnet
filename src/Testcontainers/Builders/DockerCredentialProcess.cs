@@ -13,7 +13,6 @@ namespace DotNet.Testcontainers.Builders
     public static string Get(string credentialProviderName, string hostname)
     {
       var dockerCredentialStartInfo = new ProcessStartInfo();
-      dockerCredentialStartInfo.FileName = GetFileName("docker-credential-" + credentialProviderName);
       dockerCredentialStartInfo.Arguments = "get";
       dockerCredentialStartInfo.RedirectStandardInput = true;
       dockerCredentialStartInfo.RedirectStandardOutput = true;
@@ -24,6 +23,8 @@ namespace DotNet.Testcontainers.Builders
 
       try
       {
+        dockerCredentialStartInfo.FileName = GetFileName("docker-credential-" + credentialProviderName);
+
         if (dockerCredentialProcess.Start())
         {
           dockerCredentialProcess.StandardInput.WriteLine(hostname);
@@ -47,7 +48,8 @@ namespace DotNet.Testcontainers.Builders
 
     /// <summary>
     /// Gets the full path of the first file in the PATH directories whose name
-    /// is the file name followed by a PATHEXT extension.
+    /// is the file name followed by a PATHEXT extension, or the file name as
+    /// written if it has an extension.
     /// </summary>
     /// <remarks>
     /// Like the Docker CLI, a file name with an extension is looked up as
