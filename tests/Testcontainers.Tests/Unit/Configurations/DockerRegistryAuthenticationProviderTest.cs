@@ -185,7 +185,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       public void ShouldGetAuthConfig()
       {
         // Given
-        var credsStoreScriptName = Path.ChangeExtension("desktop", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
+        var credsStoreScriptName = Path.ChangeExtension("store", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
         var jsonDocument = "{\"credsStore\":\"" + credsStoreScriptName + "\"}";
         var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
@@ -248,6 +248,28 @@ namespace DotNet.Testcontainers.Tests.Unit
         Assert.Equal(expectedUsername, authConfig.Username);
         Assert.Equal(expectedPassword, authConfig.Password);
         Assert.Equal(expectedIdentityToken, authConfig.IdentityToken);
+      }
+    }
+
+    public sealed class DockerCredentialProcessTest
+    {
+      [Theory]
+      [InlineData("docker-credential-password", "", "docker-credential-password.bat")]
+      [InlineData("docker-credential-password", ".cmd;.bat", "docker-credential-password.bat")]
+      [InlineData("docker-credential-password.bat", ".cmd", "docker-credential-password.bat")]
+      [InlineData("docker-credential-password", ".cmd", null)]
+      public void ShouldGetFilePath(string fileName, string envVarPathExt, string expectedFileName)
+      {
+        // Given
+        var credHelpersDirectoryPath = Path.Combine(Environment.CurrentDirectory, "Assets", "credHelpers");
+        var envVarPath = string.Join(Path.PathSeparator, Path.Combine(Environment.CurrentDirectory, "Assets", "credsStore"), credHelpersDirectoryPath);
+        var expectedFilePath = expectedFileName == null ? fileName : Path.Combine(credHelpersDirectoryPath, expectedFileName);
+
+        // When
+        var filePath = DockerCredentialProcess.GetFilePath(fileName, envVarPath, envVarPathExt);
+
+        // Then
+        Assert.Equal(expectedFilePath, filePath);
       }
     }
 
