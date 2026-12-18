@@ -3,8 +3,6 @@ namespace DotNet.Testcontainers.Builders
   using System;
   using System.Diagnostics;
   using System.IO;
-  using System.Linq;
-  using System.Runtime.InteropServices;
 
   internal static class DockerCredentialProcess
   {
@@ -47,57 +45,44 @@ namespace DotNet.Testcontainers.Builders
     /// Gets the file name to start the credential helper with.
     /// </summary>
     /// <remarks>
-    /// Without the shell, Windows only finds an executable by its name when it ends with
-    /// .exe, but credential helpers are often scripts, such as the Google Cloud SDK's
-    /// docker-credential-gcloud.cmd. Like the Docker CLI, the helper is looked up in the
-    /// PATH directories with each PATHEXT extension and started by its full path. A script
-    /// started by its full path can also find files next to it through its own location.
-    /// Only the extensions that Windows starts without the shell are looked up; a file that
-    /// needs another interpreter, such as a .vbs script, would fail to start.
+    /// Without the shell, Windows only finds an executable by its name if it
+    /// ends with .exe, but credential helpers can be scripts, such as the
+    /// Google Cloud SDK's docker-credential-gcloud.cmd. Like the Docker CLI,
+    /// the helper is looked up with each PATHEXT extension in each PATH
+    /// directory and started by its full path, which a script needs to find
+    /// files next to it. Only Windows sets PATHEXT.
     /// </remarks>
     /// <param name="fileName">The credential helper's file name.</param>
-    /// <returns>The full path of the credential helper on Windows if it is found; otherwise, <paramref name="fileName" />.</returns>
+    /// <returns>The full path of the credential helper if it is found; otherwise, <paramref name="fileName" />.</returns>
     private static string GetFileName(string fileName)
     {
-      if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-      {
-        return fileName;
-      }
+      var envVarPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
 
-      var startableExtensions = new[] { ".COM", ".EXE", ".BAT", ".CMD" };
+      var envVarPathExt = Environment.GetEnvironmentVariable("PATHEXT") ?? string.Empty;
 
-      var pathExt = Environment.GetEnvironmentVariable("PATHEXT");
+      var paths = envVarPath.Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
 
-      var pathExtensions = pathExt == null ? startableExtensions : pathExt
-        .Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries)
-        .Where(pathExtension => startableExtensions.Contains(pathExtension, StringComparer.OrdinalIgnoreCase))
-        .ToArray();
-
-      var hasPathExtension = pathExtensions.Any(pathExtension => fileName.EndsWith(pathExtension, StringComparison.OrdinalIgnoreCase));
-
-      var fileNames = hasPathExtension ? new[] { fileName } : pathExtensions.Select(pathExtension => fileName + pathExtension).ToArray();
-
-      var paths = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-        .Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
+      var pathExtensions = envVarPathExt.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
 
       foreach (var path in paths)
       {
-        foreach (var candidateFileName in fileNames)
+        foreach (var pathExtension in pathExtensions)
         {
-          string candidateFilePath;
+          string filePath;
 
           try
           {
-            candidateFilePath = Path.Combine(path.Trim('"'), candidateFileName);
+            filePath = Path.Combine(path.Trim('"'), fileName + pathExtension);
           }
           catch (ArgumentException)
           {
+            // .NET Framework throws if the path contains invalid characters.
             continue;
           }
 
-          if (File.Exists(candidateFilePath))
+          if (File.Exists(filePath))
           {
-            return candidateFilePath;
+            return filePath;
           }
         }
       }

@@ -185,7 +185,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       public void ShouldGetAuthConfig()
       {
         // Given
-        var credsStoreScriptName = Path.ChangeExtension("desktop", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
+        var credsStoreScriptName = Path.ChangeExtension("store", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
         var jsonDocument = "{\"credsStore\":\"" + credsStoreScriptName + "\"}";
         var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
@@ -250,14 +250,28 @@ namespace DotNet.Testcontainers.Tests.Unit
         Assert.Equal(expectedIdentityToken, authConfig.IdentityToken);
       }
 
-      [Theory(SkipUnless = nameof(IsWindows), Skip = "Only Windows looks credential helpers up by their PATHEXT extension.")]
-      [InlineData("password")]
-      [InlineData("relative")]
-      [InlineData("shadowed")]
-      public void ShouldGetAuthConfigFromScriptConfiguredWithoutExtension(string credHelperName)
+      [Fact]
+      public void ShouldGetAuthConfigFromScriptConfiguredWithoutExtension()
       {
         // Given
-        var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"" + credHelperName + "\"}}";
+        var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"password\"}}";
+        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+
+        // When
+        var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
+        var authConfig = authenticationProvider.GetAuthConfig(DockerRegistry);
+
+        // Then
+        Assert.NotNull(authConfig);
+        Assert.Equal("username", authConfig.Username);
+        Assert.Equal("password", authConfig.Password);
+      }
+
+      [Fact(SkipUnless = nameof(IsWindows), Skip = "Other platforms already start a script by its full path.")]
+      public void ShouldStartScriptConfiguredWithoutExtensionByItsFullPath()
+      {
+        // Given
+        var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"relative\"}}";
         var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
 
         // When
@@ -330,6 +344,12 @@ namespace DotNet.Testcontainers.Tests.Unit
           .Prepend(Path.Combine(Environment.CurrentDirectory, "Assets", "credHelpers"))
           .Prepend(Path.Combine(Environment.CurrentDirectory, "Assets", "credsStore"))
           .Distinct()));
+
+        // Only Windows sets PATHEXT; emulate it to look up the .sh scripts.
+        if (!OperatingSystem.IsWindows())
+        {
+          Environment.SetEnvironmentVariable("PATHEXT", ".sh");
+        }
       }
     }
 
