@@ -7,7 +7,7 @@ namespace DotNet.Testcontainers.Builders
 
   internal static class DockerCredentialProcess
   {
-    private const string DefaultPathExt = ".com;.exe;.bat;.cmd";
+    private static readonly string[] DefaultPathExts = { ".com", ".exe", ".bat", ".cmd" };
 
     public static string Get(string credentialProviderName, string hostname)
     {
@@ -57,21 +57,19 @@ namespace DotNet.Testcontainers.Builders
     /// <returns>The full path of the file if it is found; otherwise, <paramref name="fileName" />.</returns>
     public static string GetFilePath(string fileName, string envVarPath, string envVarPathExt)
     {
-      var pathExt = string.IsNullOrEmpty(envVarPathExt) ? DefaultPathExt : envVarPathExt;
-
       var paths = envVarPath.Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
 
-      var pathExtensions = pathExt.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+      var pathExts = string.IsNullOrEmpty(envVarPathExt) ? DefaultPathExts : envVarPathExt.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
 
       foreach (var path in paths)
       {
-        foreach (var pathExtension in pathExtensions)
+        foreach (var pathExt in pathExts)
         {
           string filePath;
 
           try
           {
-            filePath = Path.Combine(path.Trim('"'), fileName + pathExtension);
+            filePath = Path.Combine(path.Trim('"'), fileName + pathExt);
           }
           catch (ArgumentException)
           {
