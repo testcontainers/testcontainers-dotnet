@@ -255,14 +255,15 @@ namespace DotNet.Testcontainers.Tests.Unit
     {
       [Theory]
       [InlineData("docker-credential-password", "", "docker-credential-password.bat")]
-      [InlineData("docker-credential-relative", ".cmd", "docker-credential-relative.cmd")]
+      [InlineData("docker-credential-password", ".cmd;.bat", "docker-credential-password.bat")]
       [InlineData("docker-credential-password.bat", ".cmd", "docker-credential-password.bat")]
       [InlineData("docker-credential-password", ".cmd", null)]
       public void ShouldGetFilePath(string fileName, string envVarPathExt, string expectedFileName)
       {
         // Given
-        var envVarPath = Path.Combine(Environment.CurrentDirectory, "Assets", "credHelpers");
-        var expectedFilePath = expectedFileName == null ? fileName : Path.Combine(envVarPath, expectedFileName);
+        var credHelpersDirectoryPath = Path.Combine(Environment.CurrentDirectory, "Assets", "credHelpers");
+        var envVarPath = string.Join(Path.PathSeparator, Path.Combine(Environment.CurrentDirectory, "Assets", "credsStore"), credHelpersDirectoryPath);
+        var expectedFilePath = expectedFileName == null ? fileName : Path.Combine(credHelpersDirectoryPath, expectedFileName);
 
         // When
         var filePath = DockerCredentialProcess.GetFilePath(fileName, envVarPath, envVarPathExt);
