@@ -17,15 +17,7 @@ public sealed class CredsHelperProviderTest
             .Distinct()));
     }
 
-    public static bool IsWindows
-    {
-        get
-        {
-            return OperatingSystem.IsWindows();
-        }
-    }
-
-    [Theory(SkipUnless = nameof(IsWindows), Skip = "Only Windows looks credential helpers up by their PATHEXT extension.")]
+    [Theory]
     [InlineData("password")]
     [InlineData("relative")]
     public void ShouldGetAuthConfigFromScriptConfiguredWithoutExtension(string credHelperName)
