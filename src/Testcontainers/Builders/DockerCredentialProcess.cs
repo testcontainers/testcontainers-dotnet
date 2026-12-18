@@ -3,6 +3,7 @@ namespace DotNet.Testcontainers.Builders
   using System;
   using System.Diagnostics;
   using System.IO;
+  using System.Linq;
   using System.Runtime.InteropServices;
 
   internal static class DockerCredentialProcess
@@ -49,7 +50,8 @@ namespace DotNet.Testcontainers.Builders
     /// is the file name followed by a PATHEXT extension.
     /// </summary>
     /// <remarks>
-    /// Like the Docker CLI, an empty PATHEXT falls back to .com;.exe;.bat;.cmd.
+    /// Like the Docker CLI, a file name with an extension is looked up as
+    /// written first, and an empty PATHEXT falls back to .com;.exe;.bat;.cmd.
     /// </remarks>
     /// <param name="fileName">The file name to look up.</param>
     /// <param name="envVarPath">The value of the PATH environment variable.</param>
@@ -60,6 +62,11 @@ namespace DotNet.Testcontainers.Builders
       var paths = envVarPath.Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries);
 
       var pathExts = string.IsNullOrEmpty(envVarPathExt) ? DefaultPathExts : envVarPathExt.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+
+      if (Path.HasExtension(fileName))
+      {
+        pathExts = new[] { string.Empty }.Concat(pathExts).ToArray();
+      }
 
       foreach (var path in paths)
       {

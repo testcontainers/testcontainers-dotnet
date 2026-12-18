@@ -256,6 +256,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       [Theory]
       [InlineData("docker-credential-password", "", "docker-credential-password.bat")]
       [InlineData("docker-credential-relative", ".cmd", "docker-credential-relative.cmd")]
+      [InlineData("docker-credential-password.bat", ".cmd", "docker-credential-password.bat")]
       [InlineData("docker-credential-password", ".cmd", null)]
       public void ShouldGetFilePath(string fileName, string envVarPathExt, string expectedFileName)
       {
