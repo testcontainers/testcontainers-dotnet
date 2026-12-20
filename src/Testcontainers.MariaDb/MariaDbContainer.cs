@@ -22,13 +22,13 @@ public sealed class MariaDbContainer : DockerContainer, IDatabaseContainer
     /// <returns>The MariaDb connection string.</returns>
     public string GetConnectionString()
     {
-        var properties = new Dictionary<string, string>();
-        properties.Add("Server", Hostname);
-        properties.Add("Port", GetMappedPublicPort(MariaDbBuilder.MariaDbPort).ToString());
-        properties.Add("Database", _configuration.Database);
-        properties.Add("Uid", _configuration.Username);
-        properties.Add("Pwd", _configuration.Password);
-        return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("Server", Hostname);
+        connectionStringBuilder.Add("Port", GetMappedPublicPort(MariaDbBuilder.MariaDbPort).ToString());
+        connectionStringBuilder.Add("Database", _configuration.Database);
+        connectionStringBuilder.Add("Uid", _configuration.Username);
+        connectionStringBuilder.Add("Pwd", _configuration.Password);
+        return connectionStringBuilder.ConnectionString;
     }
 
     /// <summary>

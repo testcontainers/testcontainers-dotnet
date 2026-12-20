@@ -127,10 +127,8 @@ namespace DotNet.Testcontainers.Builders
     {
       var dockerContextBytes = Encoding.Default.GetBytes(dockerContext);
 
-#if NET9_0_OR_GREATER
+#if NET
       return Convert.ToHexStringLower(SHA256.HashData(dockerContextBytes));
-#elif NET5_0_OR_GREATER
-      return Convert.ToHexString(SHA256.HashData(dockerContextBytes)).ToLowerInvariant();
 #else
       using (var sha256 = SHA256.Create())
       {

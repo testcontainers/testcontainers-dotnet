@@ -22,13 +22,13 @@ public sealed class ClickHouseContainer : DockerContainer, IDatabaseContainer
     /// <returns>The ClickHouse connection string.</returns>
     public string GetConnectionString()
     {
-        var properties = new Dictionary<string, string>();
-        properties.Add("Host", Hostname);
-        properties.Add("Port", GetMappedPublicPort(ClickHouseBuilder.HttpPort).ToString());
-        properties.Add("Database", _configuration.Database);
-        properties.Add("Username", _configuration.Username);
-        properties.Add("Password", _configuration.Password);
-        return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("Host", Hostname);
+        connectionStringBuilder.Add("Port", GetMappedPublicPort(ClickHouseBuilder.HttpPort).ToString());
+        connectionStringBuilder.Add("Database", _configuration.Database);
+        connectionStringBuilder.Add("Username", _configuration.Username);
+        connectionStringBuilder.Add("Password", _configuration.Password);
+        return connectionStringBuilder.ConnectionString;
     }
 
     /// <summary>

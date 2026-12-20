@@ -52,10 +52,23 @@ public abstract partial class ClickHouseContainerTest(ClickHouseContainerTest.Cl
     }
 
     [UsedImplicitly]
+    public class ClickHouseGitHubIssue1836Fixture(IMessageSink messageSink)
+        : ClickHouseDefaultFixture(messageSink)
+    {
+        // https://github.com/testcontainers/testcontainers-dotnet/issues/1836.
+        protected override ClickHouseBuilder Configure()
+            => base.Configure().WithPassword("Test;2026");
+    }
+
+    [UsedImplicitly]
     public sealed class ClickHouseDefaultConfiguration(ClickHouseDefaultFixture fixture)
         : ClickHouseContainerTest(fixture), IClassFixture<ClickHouseDefaultFixture>;
 
     [UsedImplicitly]
     public sealed class ClickHouseWaitForDatabaseConfiguration(ClickHouseWaitForDatabaseFixture fixture)
         : ClickHouseContainerTest(fixture), IClassFixture<ClickHouseWaitForDatabaseFixture>;
+
+    [UsedImplicitly]
+    public sealed class ClickHouseGitHubIssue1836Configuration(ClickHouseGitHubIssue1836Fixture fixture)
+        : ClickHouseContainerTest(fixture), IClassFixture<ClickHouseGitHubIssue1836Fixture>;
 }

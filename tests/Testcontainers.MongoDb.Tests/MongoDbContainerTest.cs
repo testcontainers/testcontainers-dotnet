@@ -121,7 +121,7 @@ public abstract class MongoDbContainerTest : IAsyncLifetime
     public sealed class MongoDbV4Configuration : MongoDbContainerTest
     {
         public MongoDbV4Configuration()
-            : base(new MongoDbBuilder(TestSession.GetImageFromDockerfile(stage: "v4_4_30")).Build(), true /* Replica set status returns "ok" in MongoDB 4.4 without initialization. */)
+            : base(new MongoDbBuilder(TestSession.GetImageFromDockerfile(stage: "v4_4_30")).Build(), true /* The legacy mongo shell returns the replica set status error instead of throwing it. */)
         {
         }
     }

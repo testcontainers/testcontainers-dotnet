@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0;netstandard2.0;netstandard2.1</TargetFrameworks>
+    <TargetFrameworks>net10.0;net11.0;netstandard2.0;netstandard2.1</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <RootNamespace>DotNet.Testcontainers</RootNamespace>
   </PropertyGroup>
@@ -19,5 +19,9 @@
     <PackageReference Include="BouncyCastle.Cryptography"/>
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces"/>
     <PackageReference Include="Microsoft.Bcl.HashCode"/>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="buildTransitive/net10.0/_._" Visible="false" Pack="true" PackagePath="buildTransitive/net10.0/"/>
+    <None Include="buildTransitive/netcoreapp2.0/Testcontainers.targets" Visible="false" Pack="true" PackagePath="buildTransitive/netcoreapp2.0/"/>
   </ItemGroup>
 </Project>

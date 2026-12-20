@@ -109,6 +109,19 @@ namespace DotNet.Testcontainers.Clients
       return DockerClient.Containers.RemoveContainerAsync(id, new ContainerRemoveParameters { Force = true, RemoveVolumes = true }, ct);
     }
 
+    public async Task WaitUntilRemovedAsync(string id, CancellationToken ct = default)
+    {
+      try
+      {
+        _ = await DockerClient.Containers.WaitContainerAsync(id, new ContainerWaitParameters { Condition = "removed" }, ct)
+          .ConfigureAwait(false);
+      }
+      catch (DockerContainerNotFoundException)
+      {
+        // Docker has already removed the container.
+      }
+    }
+
     public Task ExtractArchiveToContainerAsync(string id, string path, TarOutputMemoryStream tarStream, CancellationToken ct = default)
     {
       Logger.CopyArchiveToDockerContainer(id, tarStream.ContentLength);

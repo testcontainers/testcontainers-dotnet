@@ -95,6 +95,15 @@ public abstract class MySqlContainerTest(MySqlContainerTest.MySqlDefaultFixture 
     }
 
     [UsedImplicitly]
+    public class MySqlGitHubIssue1836Fixture(IMessageSink messageSink)
+        : MySqlDefaultFixture(messageSink)
+    {
+        // https://github.com/testcontainers/testcontainers-dotnet/issues/1836.
+        protected override MySqlBuilder Configure()
+            => base.Configure().WithPassword("Test;2026");
+    }
+
+    [UsedImplicitly]
     public sealed class MySqlDefaultConfiguration(MySqlDefaultFixture fixture)
         : MySqlContainerTest(fixture), IClassFixture<MySqlDefaultFixture>;
 
@@ -109,4 +118,8 @@ public abstract class MySqlContainerTest(MySqlContainerTest.MySqlDefaultFixture 
     [UsedImplicitly]
     public sealed class MySqlGitHubIssue1142Configuration(MySqlGitHubIssue1142Fixture fixture)
         : MySqlContainerTest(fixture), IClassFixture<MySqlGitHubIssue1142Fixture>;
+
+    [UsedImplicitly]
+    public sealed class MySqlGitHubIssue1836Configuration(MySqlGitHubIssue1836Fixture fixture)
+        : MySqlContainerTest(fixture), IClassFixture<MySqlGitHubIssue1836Fixture>;
 }

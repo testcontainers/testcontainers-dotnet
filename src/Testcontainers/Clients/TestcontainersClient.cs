@@ -137,10 +137,27 @@ namespace DotNet.Testcontainers.Clients
     /// <inheritdoc />
     public async Task StopAsync(string id, CancellationToken ct = default)
     {
-      if (await Container.ExistsWithIdAsync(id, ct)
-            .ConfigureAwait(false))
+      ContainerInspectResponse container;
+
+      try
       {
-        await Container.StopAsync(id, ct)
+        container = await Container.ByIdAsync(id, ct)
+          .ConfigureAwait(false);
+      }
+      catch (DockerContainerNotFoundException)
+      {
+        return;
+      }
+
+      await Container.StopAsync(id, ct)
+        .ConfigureAwait(false);
+
+      // Docker may still be removing an auto-remove container when the stop
+      // request returns, and never removes a container that has not been
+      // started. Until Docker removes it, a new container cannot reuse its name.
+      if (container.HostConfig.AutoRemove && !"created".Equals(container.State.Status, StringComparison.OrdinalIgnoreCase))
+      {
+        await Container.WaitUntilRemovedAsync(id, ct)
           .ConfigureAwait(false);
       }
     }
@@ -297,13 +314,8 @@ namespace DotNet.Testcontainers.Clients
 
         var readBytes = new byte[entry.Size];
 
-#if NETSTANDARD2_0
-        _ = await tarInputStream.ReadAsync(readBytes, 0, readBytes.Length, ct)
-          .ConfigureAwait(false);
-#else
         _ = await tarInputStream.ReadAsync(readBytes, ct)
           .ConfigureAwait(false);
-#endif
 
         return readBytes;
       }

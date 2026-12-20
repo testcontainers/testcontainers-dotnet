@@ -108,7 +108,7 @@ namespace DotNet.Testcontainers.Builders
     {
       private const string LibraryName = "libSystem";
 
-#if NET7_0_OR_GREATER
+#if NET
       [LibraryImport(LibraryName)]
       private static partial ushort getuid();
 #else
@@ -129,7 +129,7 @@ namespace DotNet.Testcontainers.Builders
     {
       private const string LibraryName = "libc";
 
-#if NET7_0_OR_GREATER
+#if NET
       [LibraryImport(LibraryName)]
       private static partial ushort getuid();
 #else

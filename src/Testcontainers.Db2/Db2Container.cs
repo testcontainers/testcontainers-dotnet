@@ -17,12 +17,12 @@ public sealed class Db2Container : DockerContainer, IDatabaseContainer
     /// <returns>The Db2 connection string.</returns>
     public string GetConnectionString()
     {
-        var properties = new Dictionary<string, string>();
-        properties.Add("Server", Hostname + ":" + GetMappedPublicPort(Db2Builder.Db2Port));
-        properties.Add("Database", _configuration.Database);
-        properties.Add("UID", _configuration.Username);
-        properties.Add("PWD", _configuration.Password);
-        return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("Server", Hostname + ":" + GetMappedPublicPort(Db2Builder.Db2Port));
+        connectionStringBuilder.Add("Database", _configuration.Database);
+        connectionStringBuilder.Add("UID", _configuration.Username);
+        connectionStringBuilder.Add("PWD", _configuration.Password);
+        return connectionStringBuilder.ConnectionString;
     }
 
     /// <summary>

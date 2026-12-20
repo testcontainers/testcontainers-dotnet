@@ -22,13 +22,13 @@ public sealed class FirebirdSqlContainer : DockerContainer, IDatabaseContainer
     /// <returns>The FirebirdSql connection string.</returns>
     public string GetConnectionString()
     {
-        var properties = new Dictionary<string, string>();
-        properties.Add("DataSource", Hostname);
-        properties.Add("Port", GetMappedPublicPort(FirebirdSqlBuilder.FirebirdSqlPort).ToString());
-        properties.Add("Database", _configuration.Database);
-        properties.Add("User", _configuration.Username);
-        properties.Add("Password", _configuration.Password);
-        return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+        var connectionStringBuilder = new DbConnectionStringBuilder();
+        connectionStringBuilder.Add("DataSource", Hostname);
+        connectionStringBuilder.Add("Port", GetMappedPublicPort(FirebirdSqlBuilder.FirebirdSqlPort).ToString());
+        connectionStringBuilder.Add("Database", _configuration.Database);
+        connectionStringBuilder.Add("User", _configuration.Username);
+        connectionStringBuilder.Add("Password", _configuration.Password);
+        return connectionStringBuilder.ConnectionString;
     }
 
     /// <summary>
