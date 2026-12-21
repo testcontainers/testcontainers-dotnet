@@ -24,7 +24,7 @@ public sealed class CredsHelperProviderTest
     {
         // Given
         var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"" + credHelperName + "\"}}";
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+        var jsonElement = JsonElement.Parse(jsonDocument);
 
         // When
         var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
