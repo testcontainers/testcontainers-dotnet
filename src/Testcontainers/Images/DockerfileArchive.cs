@@ -322,13 +322,15 @@ namespace DotNet.Testcontainers.Images
     /// Gets all accepted Docker archive files.
     /// </summary>
     /// <param name="path">Directory to Docker configuration files.</param>
-    /// <returns>Returns a list with all accepted Docker archive files.</returns>
-    private static IEnumerable<string> GetFiles(string path)
+    /// <returns>
+    /// Returns the accepted Docker archive files. The file system is read when
+    /// the sequence is enumerated, so ignored paths are not retained up front.
+    /// </returns>
+    internal static IEnumerable<string> GetFiles(string path)
     {
       return Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
         .Select(Path.GetFullPath)
-        .Select(Unix.Instance.NormalizePath)
-        .ToArray();
+        .Select(Unix.Instance.NormalizePath);
     }
 
     /// <summary>
