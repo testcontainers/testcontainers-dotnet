@@ -29,6 +29,8 @@ namespace DotNet.Testcontainers.Clients
 
     Task ExtractArchiveToContainerAsync(string id, string path, TarOutputMemoryStream tarStream, CancellationToken ct = default);
 
+    Task ExtractArchiveToContainerAsync(string id, string path, Stream tarStream, CancellationToken ct = default);
+
     Task<Stream> GetArchiveFromContainerAsync(string id, string path, CancellationToken ct = default);
 
     Task<IDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
