@@ -144,4 +144,25 @@ public abstract class LdapContainerTest : IAsyncLifetime
             Assert.Equal(OverriddenPassword, _ldapContainer.GetPassword());
         }
     }
+
+    [UsedImplicitly]
+    public sealed class LdapCustomUsernameConfiguration : LdapContainerTest
+    {
+        private const string CustomUsername = "root";
+
+        public LdapCustomUsernameConfiguration()
+            : base(new LdapBuilder(TestSession.GetImageFromDockerfile())
+                .WithEnvironment("LLDAP_LDAP_USER_DN", CustomUsername)
+                .Build())
+        {
+        }
+
+        [Fact]
+        [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+        public void UsernameReturnsEnvironmentOverride()
+        {
+            Assert.Equal(CustomUsername, _ldapContainer.GetUsername());
+            Assert.Equal("cn=root,ou=people," + _ldapContainer.GetBaseDn(), _ldapContainer.GetBindDn());
+        }
+    }
 }

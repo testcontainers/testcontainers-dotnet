@@ -49,7 +49,7 @@ public sealed class LdapContainer : DockerContainer
     /// <returns>The LDAP admin username.</returns>
     public string GetUsername()
     {
-        return LdapBuilder.DefaultUsername;
+        return _configuration.Environments.TryGetValue("LLDAP_LDAP_USER_DN", out var username) ? username : LdapBuilder.DefaultUsername;
     }
 
     /// <summary>
@@ -58,7 +58,7 @@ public sealed class LdapContainer : DockerContainer
     /// <returns>The LDAP admin bind DN.</returns>
     public string GetBindDn()
     {
-        return "cn=" + LdapBuilder.DefaultUsername + ",ou=people," + GetBaseDn();
+        return "cn=" + GetUsername() + ",ou=people," + GetBaseDn();
     }
 
     /// <summary>

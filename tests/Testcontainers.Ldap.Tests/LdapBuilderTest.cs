@@ -51,4 +51,27 @@ public sealed class LdapBuilderTest
 
         Assert.Equal(overriddenPassword, ldapContainer.GetPassword());
     }
+
+    [Fact]
+    public void EnvironmentOverrideUserDnUpdatesAccessors()
+    {
+        const string overriddenUsername = "root";
+
+        var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithEnvironment("LLDAP_LDAP_USER_DN", overriddenUsername)
+            .Build();
+
+        Assert.Equal(overriddenUsername, ldapContainer.GetUsername());
+        Assert.Equal("cn=root,ou=people," + LdapBuilder.DefaultBaseDn, ldapContainer.GetBindDn());
+    }
+
+    [Fact]
+    public void DefaultUsernameIsUsedWhenUserDnIsNotSet()
+    {
+        var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .Build();
+
+        Assert.Equal(LdapBuilder.DefaultUsername, ldapContainer.GetUsername());
+        Assert.Equal("cn=admin,ou=people," + LdapBuilder.DefaultBaseDn, ldapContainer.GetBindDn());
+    }
 }
