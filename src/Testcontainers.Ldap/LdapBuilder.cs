@@ -72,6 +72,9 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// <returns>A configured instance of <see cref="LdapBuilder" />.</returns>
     public LdapBuilder WithBaseDn(string baseDn)
     {
+        _ = Guard.Argument(baseDn, nameof(baseDn))
+            .NotNull();
+
         return Merge(DockerResourceConfiguration, new LdapConfiguration(baseDn: baseDn))
             .WithEnvironment("LLDAP_LDAP_BASE_DN", baseDn);
     }
@@ -86,6 +89,9 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// <returns>A configured instance of <see cref="LdapBuilder" />.</returns>
     public LdapBuilder WithPassword(string password)
     {
+        _ = Guard.Argument(password, nameof(password))
+            .NotNull();
+
         return Merge(DockerResourceConfiguration, new LdapConfiguration(password: password))
             .WithEnvironment("LLDAP_LDAP_USER_PASS", password);
     }
