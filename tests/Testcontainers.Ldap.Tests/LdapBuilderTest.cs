@@ -24,4 +24,31 @@ public sealed class LdapBuilderTest
 
         Assert.Null(exception);
     }
+
+    [Fact]
+    public void EnvironmentOverrideAfterWithBaseDnUpdatesAccessors()
+    {
+        const string overriddenBaseDn = "dc=b,dc=com";
+
+        var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithBaseDn("dc=a,dc=com")
+            .WithEnvironment("LLDAP_LDAP_BASE_DN", overriddenBaseDn)
+            .Build();
+
+        Assert.Equal(overriddenBaseDn, ldapContainer.GetBaseDn());
+        Assert.Equal("cn=admin,ou=people," + overriddenBaseDn, ldapContainer.GetBindDn());
+    }
+
+    [Fact]
+    public void EnvironmentOverrideAfterWithPasswordUpdatesAccessors()
+    {
+        const string overriddenPassword = "overridden-password";
+
+        var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithPassword("password")
+            .WithEnvironment("LLDAP_LDAP_USER_PASS", overriddenPassword)
+            .Build();
+
+        Assert.Equal(overriddenPassword, ldapContainer.GetPassword());
+    }
 }

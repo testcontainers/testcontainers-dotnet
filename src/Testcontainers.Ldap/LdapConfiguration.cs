@@ -7,12 +7,8 @@ public sealed class LdapConfiguration : ContainerConfiguration
     /// <summary>
     /// Initializes a new instance of the <see cref="LdapConfiguration" /> class.
     /// </summary>
-    /// <param name="baseDn">The LDAP base DN.</param>
-    /// <param name="password">The LDAP admin password.</param>
-    public LdapConfiguration(string baseDn = null, string password = null)
+    public LdapConfiguration()
     {
-        BaseDn = baseDn;
-        Password = password;
     }
 
     /// <summary>
@@ -53,17 +49,5 @@ public sealed class LdapConfiguration : ContainerConfiguration
     public LdapConfiguration(LdapConfiguration oldValue, LdapConfiguration newValue)
         : base(oldValue, newValue)
     {
-        BaseDn = BuildConfiguration.Combine(oldValue.BaseDn, newValue.BaseDn);
-        Password = BuildConfiguration.Combine(oldValue.Password, newValue.Password);
     }
-
-    /// <summary>
-    /// Gets the LDAP base DN.
-    /// </summary>
-    public string BaseDn { get; }
-
-    /// <summary>
-    /// Gets the LDAP admin password.
-    /// </summary>
-    public string Password { get; }
 }

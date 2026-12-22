@@ -40,7 +40,7 @@ public sealed class LdapContainer : DockerContainer
     /// <returns>The LDAP base DN.</returns>
     public string GetBaseDn()
     {
-        return _configuration.BaseDn;
+        return _configuration.Environments["LLDAP_LDAP_BASE_DN"];
     }
 
     /// <summary>
@@ -67,6 +67,6 @@ public sealed class LdapContainer : DockerContainer
     /// <returns>The LDAP admin password.</returns>
     public string GetPassword()
     {
-        return _configuration.Password;
+        return _configuration.Environments["LLDAP_LDAP_USER_PASS"];
     }
 }

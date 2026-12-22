@@ -117,4 +117,31 @@ public abstract class LdapContainerTest : IAsyncLifetime
             Assert.Equal(CustomPassword, _ldapContainer.GetPassword());
         }
     }
+
+    [UsedImplicitly]
+    public sealed class LdapEnvironmentOverrideConfiguration : LdapContainerTest
+    {
+        private const string OverriddenBaseDn = "dc=testcontainers,dc=org";
+
+        private const string OverriddenPassword = "adminPas$word";
+
+        public LdapEnvironmentOverrideConfiguration()
+            : base(new LdapBuilder(TestSession.GetImageFromDockerfile())
+                .WithBaseDn("dc=a,dc=com")
+                .WithPassword("password")
+                .WithEnvironment("LLDAP_LDAP_BASE_DN", OverriddenBaseDn)
+                .WithEnvironment("LLDAP_LDAP_USER_PASS", OverriddenPassword)
+                .Build())
+        {
+        }
+
+        [Fact]
+        [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+        public void AccessorsReturnEnvironmentOverride()
+        {
+            Assert.Equal(OverriddenBaseDn, _ldapContainer.GetBaseDn());
+            Assert.Equal("cn=admin,ou=people," + OverriddenBaseDn, _ldapContainer.GetBindDn());
+            Assert.Equal(OverriddenPassword, _ldapContainer.GetPassword());
+        }
+    }
 }

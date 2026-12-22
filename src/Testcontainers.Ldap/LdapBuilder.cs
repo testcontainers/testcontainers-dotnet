@@ -75,8 +75,7 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
         _ = Guard.Argument(baseDn, nameof(baseDn))
             .NotNull();
 
-        return Merge(DockerResourceConfiguration, new LdapConfiguration(baseDn: baseDn))
-            .WithEnvironment("LLDAP_LDAP_BASE_DN", baseDn);
+        return WithEnvironment("LLDAP_LDAP_BASE_DN", baseDn);
     }
 
     /// <summary>
@@ -92,8 +91,7 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
         _ = Guard.Argument(password, nameof(password))
             .NotNull();
 
-        return Merge(DockerResourceConfiguration, new LdapConfiguration(password: password))
-            .WithEnvironment("LLDAP_LDAP_USER_PASS", password);
+        return WithEnvironment("LLDAP_LDAP_USER_PASS", password);
     }
 
     /// <inheritdoc />
@@ -122,11 +120,11 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     {
         base.Validate();
 
-        _ = Guard.Argument(DockerResourceConfiguration.BaseDn, nameof(DockerResourceConfiguration.BaseDn))
+        _ = Guard.Argument(DockerResourceConfiguration.Environments["LLDAP_LDAP_BASE_DN"], "BaseDn")
             .NotNull()
             .NotEmpty();
 
-        _ = Guard.Argument(DockerResourceConfiguration.Password, nameof(DockerResourceConfiguration.Password))
+        _ = Guard.Argument(DockerResourceConfiguration.Environments["LLDAP_LDAP_USER_PASS"], "Password")
             .NotNull()
             .NotEmpty();
     }
