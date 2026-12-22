@@ -68,7 +68,6 @@ public abstract class LdapContainerTest : IAsyncLifetime
         return _ldapContainer.DisposeAsync();
     }
 
-    // # --8<-- [start:CreateLdapContainer]
     [UsedImplicitly]
     public sealed class LdapDefaultConfiguration : LdapContainerTest
     {
@@ -77,7 +76,6 @@ public abstract class LdapContainerTest : IAsyncLifetime
         {
         }
     }
-    // # --8<-- [end:CreateLdapContainer]
 
     [UsedImplicitly]
     public sealed class LdapCustomBaseDnConfiguration : LdapContainerTest

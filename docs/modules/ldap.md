@@ -8,14 +8,15 @@ Add the following dependency to your project file:
 dotnet add package Testcontainers.Ldap
 ```
 
-You can start an LDAP container instance from any .NET application. Here, we create different container instances and pass them to the base test class. This allows us to test different configurations.
+You can start an LDAP container instance from any .NET application. To create and start a container instance with the default configuration, use the module-specific builder as shown below:
 
 === "Create Container Instance"
     ```csharp
-    --8<-- "tests/Testcontainers.Ldap.Tests/LdapContainerTest.cs:CreateLdapContainer"
+    var ldapContainer = new LdapBuilder("lldap/lldap:v0.6.4-alpine").Build();
+    await ldapContainer.StartAsync();
     ```
 
-This example uses xUnit.net's `IAsyncLifetime` interface to manage the lifecycle of the container. The container is started in the `InitializeAsync` method before the test method runs, ensuring that the environment is ready for testing. After the test completes, the container is removed in the `DisposeAsync` method.
+The following example uses xUnit.net's `IAsyncLifetime` interface to manage the lifecycle of the container. The container is started in the `InitializeAsync` method before the test method runs, ensuring that the environment is ready for testing. After the test completes, the container is removed in the `DisposeAsync` method.
 
 === "Usage Example"
     ```csharp
