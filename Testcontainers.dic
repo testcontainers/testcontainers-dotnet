@@ -16,7 +16,9 @@ identitytoken
 initdb
 isready
 kubeconfig
+ldap
 lipsum
+lldap
 ltsc
 memopt
 mongosh

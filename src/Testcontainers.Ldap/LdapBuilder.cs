@@ -25,6 +25,7 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// </param>
     /// <remarks>
     /// Docker image tags available at <see href="https://hub.docker.com/r/lldap/lldap/tags" />.
+    /// <include file="LdapBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
     /// </remarks>
     public LdapBuilder(string image)
         : this(new DockerImage(image))
@@ -40,6 +41,7 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// </param>
     /// <remarks>
     /// Docker image tags available at <see href="https://hub.docker.com/r/lldap/lldap/tags" />.
+    /// <include file="LdapBuilder.Generated.xml" path="doc/member[@name='ctor']/*" />
     /// </remarks>
     public LdapBuilder(IImage image)
         : this(new LdapConfiguration())
@@ -63,6 +65,9 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// <summary>
     /// Sets the LDAP base DN.
     /// </summary>
+    /// <remarks>
+    /// <include file="LdapBuilder.Generated.xml" path="doc/member[@name='WithBaseDn(System.String)']/*" />
+    /// </remarks>
     /// <param name="baseDn">The LDAP base DN.</param>
     /// <returns>A configured instance of <see cref="LdapBuilder" />.</returns>
     public LdapBuilder WithBaseDn(string baseDn)
@@ -74,6 +79,9 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// <summary>
     /// Sets the LDAP admin password.
     /// </summary>
+    /// <remarks>
+    /// <include file="LdapBuilder.Generated.xml" path="doc/member[@name='WithPassword(System.String)']/*" />
+    /// </remarks>
     /// <param name="password">The LDAP admin password.</param>
     /// <returns>A configured instance of <see cref="LdapBuilder" />.</returns>
     public LdapBuilder WithPassword(string password)
