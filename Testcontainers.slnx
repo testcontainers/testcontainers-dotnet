@@ -48,6 +48,7 @@
         <Project Path="src/Testcontainers.Keycloak/Testcontainers.Keycloak.csproj"/>
         <Project Path="src/Testcontainers.KurrentDb/Testcontainers.KurrentDb.csproj"/>
         <Project Path="src/Testcontainers.Kusto/Testcontainers.Kusto.csproj"/>
+        <Project Path="src/Testcontainers.Ldap/Testcontainers.Ldap.csproj"/>
         <Project Path="src/Testcontainers.LocalStack/Testcontainers.LocalStack.csproj"/>
         <Project Path="src/Testcontainers.LowkeyVault/Testcontainers.LowkeyVault.csproj"/>
         <Project Path="src/Testcontainers.Mailpit/Testcontainers.Mailpit.csproj"/>
