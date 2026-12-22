@@ -4,6 +4,16 @@ namespace Testcontainers.Ldap;
 [PublicAPI]
 public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, LdapConfiguration>
 {
+    public const ushort LdapPort = 3890;
+
+    public const ushort WebPort = 17170;
+
+    public const string DefaultBaseDn = "dc=example,dc=com";
+
+    public const string DefaultUsername = "admin";
+
+    public const string DefaultPassword = "password";
+
     /// <summary>
     /// Initializes a new instance of the <see cref="LdapBuilder" /> class.
     /// </summary>
@@ -48,11 +58,60 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// <inheritdoc />
     protected override LdapConfiguration DockerResourceConfiguration { get; }
 
+    /// <summary>
+    /// Sets the LDAP base DN.
+    /// </summary>
+    /// <param name="baseDn">The LDAP base DN.</param>
+    /// <returns>A configured instance of <see cref="LdapBuilder" />.</returns>
+    public LdapBuilder WithBaseDn(string baseDn)
+    {
+        return Merge(DockerResourceConfiguration, new LdapConfiguration(baseDn: baseDn))
+            .WithEnvironment("LLDAP_LDAP_BASE_DN", baseDn);
+    }
+
+    /// <summary>
+    /// Sets the LDAP admin password.
+    /// </summary>
+    /// <param name="password">The LDAP admin password.</param>
+    /// <returns>A configured instance of <see cref="LdapBuilder" />.</returns>
+    public LdapBuilder WithPassword(string password)
+    {
+        return Merge(DockerResourceConfiguration, new LdapConfiguration(password: password))
+            .WithEnvironment("LLDAP_LDAP_USER_PASS", password);
+    }
+
     /// <inheritdoc />
     public override LdapContainer Build()
     {
         Validate();
         return new LdapContainer(DockerResourceConfiguration);
+    }
+
+    /// <inheritdoc />
+    protected override LdapBuilder Init()
+    {
+        return base.Init()
+            .WithPortBinding(LdapPort, true)
+            .WithPortBinding(WebPort, true)
+            .WithBaseDn(DefaultBaseDn)
+            .WithPassword(DefaultPassword)
+            .WithConnectionStringProvider(() => new LdapConnectionStringProvider())
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
+                request.ForPath("/health").ForPort(WebPort)));
+    }
+
+    /// <inheritdoc />
+    protected override void Validate()
+    {
+        base.Validate();
+
+        _ = Guard.Argument(DockerResourceConfiguration.BaseDn, nameof(DockerResourceConfiguration.BaseDn))
+            .NotNull()
+            .NotEmpty();
+
+        _ = Guard.Argument(DockerResourceConfiguration.Password, nameof(DockerResourceConfiguration.Password))
+            .NotNull()
+            .NotEmpty();
     }
 
     /// <inheritdoc />

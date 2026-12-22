@@ -4,6 +4,8 @@ namespace Testcontainers.Ldap;
 [PublicAPI]
 public sealed class LdapContainer : DockerContainer
 {
+    private readonly LdapConfiguration _configuration;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="LdapContainer" /> class.
     /// </summary>
@@ -11,5 +13,60 @@ public sealed class LdapContainer : DockerContainer
     public LdapContainer(LdapConfiguration configuration)
         : base(configuration)
     {
+        _configuration = configuration;
+    }
+
+    /// <summary>
+    /// Gets the mapped LDAP port.
+    /// </summary>
+    /// <returns>The mapped LDAP port.</returns>
+    public ushort GetLdapPort()
+    {
+        return GetMappedPublicPort(LdapBuilder.LdapPort);
+    }
+
+    /// <summary>
+    /// Gets the LDAP connection string.
+    /// </summary>
+    /// <returns>The LDAP connection string.</returns>
+    public string GetConnectionString()
+    {
+        return "ldap://" + Hostname + ":" + GetLdapPort();
+    }
+
+    /// <summary>
+    /// Gets the LDAP base DN.
+    /// </summary>
+    /// <returns>The LDAP base DN.</returns>
+    public string GetBaseDn()
+    {
+        return _configuration.BaseDn;
+    }
+
+    /// <summary>
+    /// Gets the LDAP admin username.
+    /// </summary>
+    /// <returns>The LDAP admin username.</returns>
+    public string GetUsername()
+    {
+        return LdapBuilder.DefaultUsername;
+    }
+
+    /// <summary>
+    /// Gets the LDAP admin bind DN.
+    /// </summary>
+    /// <returns>The LDAP admin bind DN.</returns>
+    public string GetBindDn()
+    {
+        return "cn=" + LdapBuilder.DefaultUsername + ",ou=people," + GetBaseDn();
+    }
+
+    /// <summary>
+    /// Gets the LDAP admin password.
+    /// </summary>
+    /// <returns>The LDAP admin password.</returns>
+    public string GetPassword()
+    {
+        return _configuration.Password;
     }
 }
