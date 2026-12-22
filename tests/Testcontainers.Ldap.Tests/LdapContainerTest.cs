@@ -1,0 +1,122 @@
+namespace Testcontainers.Ldap;
+
+public abstract class LdapContainerTest : IAsyncLifetime
+{
+    private readonly LdapContainer _ldapContainer;
+
+    private protected LdapContainerTest(LdapContainer ldapContainer)
+    {
+        _ldapContainer = ldapContainer;
+    }
+
+    public async ValueTask InitializeAsync()
+    {
+        await _ldapContainer.StartAsync()
+            .ConfigureAwait(false);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DisposeAsyncCore()
+            .ConfigureAwait(false);
+
+        GC.SuppressFinalize(this);
+    }
+
+    // # --8<-- [start:UseLdapContainer]
+    [Fact]
+    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+    public async Task AdminBindSucceeds()
+    {
+        // Given
+        using var connection = new LdapConnection();
+
+        // When
+        await connection.ConnectAsync(_ldapContainer.Hostname, _ldapContainer.GetLdapPort(), TestContext.Current.CancellationToken)
+            .ConfigureAwait(true);
+
+        await connection.BindAsync(_ldapContainer.GetBindDn(), _ldapContainer.GetPassword(), TestContext.Current.CancellationToken)
+            .ConfigureAwait(true);
+
+        // Then
+        Assert.True(connection.Bound);
+        Assert.Equal(_ldapContainer.GetConnectionString(), _ldapContainer.GetConnectionString(ConnectionMode.Host));
+    }
+    // # --8<-- [end:UseLdapContainer]
+
+    [Fact]
+    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+    public async Task WrongPasswordBindFails()
+    {
+        // Given
+        using var connection = new LdapConnection();
+
+        await connection.ConnectAsync(_ldapContainer.Hostname, _ldapContainer.GetLdapPort(), TestContext.Current.CancellationToken)
+            .ConfigureAwait(true);
+
+        // When
+        var exception = await Assert.ThrowsAsync<LdapException>(() => connection.BindAsync(_ldapContainer.GetBindDn(), "wrong-password", TestContext.Current.CancellationToken))
+            .ConfigureAwait(true);
+
+        // Then
+        Assert.False(connection.Bound);
+        Assert.Equal(LdapException.InvalidCredentials, exception.ResultCode);
+    }
+
+    protected virtual ValueTask DisposeAsyncCore()
+    {
+        return _ldapContainer.DisposeAsync();
+    }
+
+    // # --8<-- [start:CreateLdapContainer]
+    [UsedImplicitly]
+    public sealed class LdapDefaultConfiguration : LdapContainerTest
+    {
+        public LdapDefaultConfiguration()
+            : base(new LdapBuilder(TestSession.GetImageFromDockerfile()).Build())
+        {
+        }
+    }
+    // # --8<-- [end:CreateLdapContainer]
+
+    [UsedImplicitly]
+    public sealed class LdapCustomBaseDnConfiguration : LdapContainerTest
+    {
+        private const string CustomBaseDn = "dc=testcontainers,dc=org";
+
+        public LdapCustomBaseDnConfiguration()
+            : base(new LdapBuilder(TestSession.GetImageFromDockerfile())
+                .WithBaseDn(CustomBaseDn)
+                .Build())
+        {
+        }
+
+        [Fact]
+        [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+        public void BaseDnReturnsCustomValue()
+        {
+            Assert.Equal(CustomBaseDn, _ldapContainer.GetBaseDn());
+            Assert.Equal("cn=admin,ou=people," + CustomBaseDn, _ldapContainer.GetBindDn());
+        }
+    }
+
+    [UsedImplicitly]
+    public sealed class LdapCustomPasswordConfiguration : LdapContainerTest
+    {
+        private const string CustomPassword = "adminPas$word";
+
+        public LdapCustomPasswordConfiguration()
+            : base(new LdapBuilder(TestSession.GetImageFromDockerfile())
+                .WithPassword(CustomPassword)
+                .Build())
+        {
+        }
+
+        [Fact]
+        [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+        public void PasswordReturnsCustomValue()
+        {
+            Assert.Equal(CustomPassword, _ldapContainer.GetPassword());
+        }
+    }
+}
