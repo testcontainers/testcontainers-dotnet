@@ -14,6 +14,8 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
 
     public const string DefaultPassword = "password";
 
+    public const string DefaultJwtSecret = "testcontainers-lldap-jwt-secret-key";
+
     /// <summary>
     /// Initializes a new instance of the <see cref="LdapBuilder" /> class.
     /// </summary>
@@ -95,6 +97,7 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
             .WithPortBinding(WebPort, true)
             .WithBaseDn(DefaultBaseDn)
             .WithPassword(DefaultPassword)
+            .WithEnvironment("LLDAP_JWT_SECRET", DefaultJwtSecret)
             .WithConnectionStringProvider(() => new LdapConnectionStringProvider())
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
                 request.ForPath("/health").ForPort(WebPort)));
