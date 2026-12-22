@@ -31,7 +31,7 @@ public sealed class LdapContainer : DockerContainer
     /// <returns>The LDAP connection string.</returns>
     public string GetConnectionString()
     {
-        return "ldap://" + Hostname + ":" + GetLdapPort();
+        return new UriBuilder("ldap", Hostname, GetLdapPort()).ToString();
     }
 
     /// <summary>
