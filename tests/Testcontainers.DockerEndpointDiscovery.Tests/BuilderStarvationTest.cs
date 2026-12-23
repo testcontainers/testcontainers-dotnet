@@ -22,12 +22,15 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       File.WriteAllText(composeFilePath, "services: {}");
 
       // When
-      // The Docker Compose builder also mounts the Docker socket.
+      // The Docker Compose builder mounts the Docker socket.
       // Its path depends on the Docker endpoint.
-      var isCompleted = RunWithoutThreadPool(() => _ = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(composeFilePath).Build());
+      var isCompleted = RunWithoutThreadPool(() =>
+      {
+        _ = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(composeFilePath).Build();
+      });
 
       // Then
-      Assert.True(isCompleted, "Building the resource waited for the thread pool.");
+      Assert.True(isCompleted, "Expected the resource build not to wait for the thread pool.");
     }
 
     [Fact]
@@ -49,7 +52,7 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       });
 
       // Then
-      Assert.True(isCompleted, "The explicit Docker endpoint waited for the discovery.");
+      Assert.True(isCompleted, "Expected the explicit Docker endpoint not to wait for the discovery.");
     }
 
     private static bool RunWithoutThreadPool(ThreadStart action)
@@ -58,7 +61,8 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       ThreadPool.GetMaxThreads(out var maxWorkerThreads, out var maxCompletionPortThreads);
       Assert.True(ThreadPool.SetMaxThreads(minWorkerThreads, maxCompletionPortThreads));
 
-      // Do not dispose the event. Work items still wait for it after the test.
+      // Do not dispose the event. Some work items start after it is set. Waiting for a
+      // disposed event throws on the thread pool and terminates the test process.
       var releaseWorkers = new ManualResetEventSlim(false);
 
       try

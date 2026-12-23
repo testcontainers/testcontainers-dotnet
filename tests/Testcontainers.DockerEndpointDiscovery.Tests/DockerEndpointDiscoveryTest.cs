@@ -20,7 +20,9 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       var authConfig = new DeferredDockerEndpointAuthenticationConfiguration(discovery);
 
       // When
-      await Task.WhenAll(discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken), discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken));
+      await Task.WhenAll(discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken), discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken))
+        .ConfigureAwait(true);
+
       _ = authConfig.Endpoint;
       _ = authConfig.AuthProvider;
 
@@ -38,7 +40,8 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       var authConfig = new DeferredDockerEndpointAuthenticationConfiguration(discovery);
 
       // When
-      await discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken);
+      await discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken)
+        .ConfigureAwait(true);
 
       // Then
       Assert.Throws<DockerUnavailableException>(() => authConfig.Endpoint);
@@ -57,13 +60,16 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
 
       // When
       var discoverTask = discovery.DiscoverAsync(authConfig, cts.Token);
-      await cts.CancelAsync();
+      await cts.CancelAsync()
+        .ConfigureAwait(true);
 
       // Then
-      await Assert.ThrowsAnyAsync<OperationCanceledException>(() => discoverTask);
+      await Assert.ThrowsAnyAsync<OperationCanceledException>(() => discoverTask)
+        .ConfigureAwait(true);
 
       availableTaskSource.SetResult(true);
-      await discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken);
+      await discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken)
+        .ConfigureAwait(true);
 
       Assert.Same(authProvider, discovery.GetAuthProvider());
       Assert.Equal(1, authProvider.AvailabilityChecks);
