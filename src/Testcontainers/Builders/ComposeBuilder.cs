@@ -408,7 +408,7 @@ namespace DotNet.Testcontainers.Builders
         .WithEnvironment("COMPOSE_PATH_SEPARATOR", pathSeparator)
         .WithEnvironment("COMPOSE_FILE", composeFile)
         .WithWorkingDirectory(projectDirectoryPath)
-        .WithMount(new UnixSocketMount(DockerResourceConfiguration.DockerEndpointAuthConfig.Endpoint));
+        .WithMount(new UnixSocketMount(DockerResourceConfiguration.DockerEndpointAuthConfig));
 
       composeBuilder = resourcePaths.Select(GetResourceMapping)
         .Aggregate(composeBuilder, (builder, resourceMapping) => builder.WithResourceMapping(resourceMapping));

@@ -25,7 +25,7 @@ namespace DotNet.Testcontainers.Clients
 
     private static readonly SemaphoreSlim RuntimeInitialized = new SemaphoreSlim(1, 1);
 
-    private readonly Lazy<IDockerClient> _dockerClient;
+    private readonly Lazy<IDockerClient> _lazyDockerClient;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DockerApiClient" /> class.
@@ -34,23 +34,8 @@ namespace DotNet.Testcontainers.Clients
     /// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
     /// <param name="logger">The logger.</param>
     protected DockerApiClient(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, ILogger logger)
-      : this(new Lazy<IDockerClient>(() => Clients.GetOrAdd(dockerEndpointAuthConfig.Endpoint, _ => new Lazy<IDockerClient>(() => GetDockerClient(sessionId, dockerEndpointAuthConfig))).Value), logger)
     {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="DockerApiClient" /> class.
-    /// </summary>
-    /// <param name="dockerClient">The Docker Engine API client.</param>
-    /// <param name="logger">The logger.</param>
-    protected DockerApiClient(IDockerClient dockerClient, ILogger logger)
-      : this(new Lazy<IDockerClient>(() => dockerClient), logger)
-    {
-    }
-
-    private DockerApiClient(Lazy<IDockerClient> dockerClient, ILogger logger)
-    {
-      _dockerClient = dockerClient;
+      _lazyDockerClient = new Lazy<IDockerClient>(() => Clients.GetOrAdd(dockerEndpointAuthConfig.Endpoint, _ => new Lazy<IDockerClient>(() => GetDockerClient(sessionId, dockerEndpointAuthConfig))).Value);
       Logger = logger;
     }
 
@@ -58,7 +43,7 @@ namespace DotNet.Testcontainers.Clients
     /// Gets the Docker Engine API client.
     /// </summary>
     [NotNull]
-    protected IDockerClient DockerClient => _dockerClient.Value;
+    protected IDockerClient DockerClient => _lazyDockerClient.Value;
 
     /// <summary>
     /// Gets the logger.

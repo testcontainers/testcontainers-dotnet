@@ -1,5 +1,6 @@
 namespace DotNet.Testcontainers.Builders
 {
+  using System.Threading.Tasks;
   using DotNet.Testcontainers.Configurations;
   using JetBrains.Annotations;
 
@@ -17,11 +18,11 @@ namespace DotNet.Testcontainers.Builders
     bool IsApplicable();
 
     /// <summary>
-    /// Is true when a connection to the Docker endpoint can be established, otherwise false.
+    /// Checks whether a connection to the Docker endpoint can be established.
     /// </summary>
-    /// <returns>True when a connection to the Docker endpoint can be established, otherwise false.</returns>
+    /// <returns>Task that completes when the connection has been checked, returning true when a connection to the Docker endpoint can be established; otherwise, false.</returns>
     [PublicAPI]
-    bool IsAvailable();
+    Task<bool> IsAvailableAsync();
 
     /// <summary>
     /// Gets the Docker endpoint authentication configuration.

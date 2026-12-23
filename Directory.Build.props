@@ -22,6 +22,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)src/strongname.snk</AssemblyOriginatorKeyFile>
+    <PublicKey>$([System.IO.File]::ReadAllText($(MSBuildThisFileDirectory)src/strongname.pub))</PublicKey>
     <SignAssembly>true</SignAssembly>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
@@ -43,14 +44,9 @@
     <None Include="$(MSBuildThisFileDirectory)README.md" Visible="false" Pack="true" PackagePath=""/>
   </ItemGroup>
   <ItemGroup>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>Testcontainers.Tests, PublicKey=$([System.IO.File]::ReadAllText($(MSBuildThisFileDirectory)src/strongname.pub))</_Parameter1>
-    </AssemblyAttribute>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>Testcontainers.Platform.Linux.Tests, PublicKey=$([System.IO.File]::ReadAllText($(MSBuildThisFileDirectory)src/strongname.pub))</_Parameter1>
-    </AssemblyAttribute>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>Testcontainers.Platform.Windows.Tests, PublicKey=$([System.IO.File]::ReadAllText($(MSBuildThisFileDirectory)src/strongname.pub))</_Parameter1>
-    </AssemblyAttribute>
+    <InternalsVisibleTo Include="Testcontainers.Tests"/>
+    <InternalsVisibleTo Include="Testcontainers.DockerEndpointDiscovery.Tests"/>
+    <InternalsVisibleTo Include="Testcontainers.Platform.Linux.Tests"/>
+    <InternalsVisibleTo Include="Testcontainers.Platform.Windows.Tests"/>
   </ItemGroup>
 </Project>

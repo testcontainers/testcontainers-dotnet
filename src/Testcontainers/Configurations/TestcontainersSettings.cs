@@ -2,8 +2,6 @@ namespace DotNet.Testcontainers.Configurations
 {
   using System;
   using System.Collections.Generic;
-  using System.Linq;
-  using System.Runtime.CompilerServices;
   using System.Runtime.InteropServices;
   using System.Threading;
   using System.Threading.Tasks;
@@ -31,10 +29,19 @@ namespace DotNet.Testcontainers.Configurations
         new RootlessUnixEndpointAuthenticationProvider(),
       };
 
-    // A box holds the value and whether it was set, so readers never see one without the other.
-    private static volatile StrongBox<string> _dockerHostOverride;
+    internal static readonly DockerEndpointDiscovery DockerEndpointDiscovery
+      = new DockerEndpointDiscovery(DockerEndpointAuthProviders);
 
-    private static volatile StrongBox<string> _dockerSocketOverride;
+    private static readonly IDockerEndpointAuthenticationConfiguration DockerEndpointAuthConfig
+      = new DeferredDockerEndpointAuthenticationConfiguration(DockerEndpointDiscovery);
+
+    private static Lazy<string> _lazyDockerHostOverride
+      = new Lazy<string>(() => DockerEndpointDiscovery.GetAuthProvider() is ICustomConfiguration config
+        ? config.GetDockerHostOverride() : EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride());
+
+    private static Lazy<string> _lazyDockerSocketOverride
+      = new Lazy<string>(() => DockerEndpointDiscovery.GetAuthProvider() is ICustomConfiguration config
+        ? config.GetDockerSocketOverride() : EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride());
 
     static TestcontainersSettings()
     {
@@ -45,16 +52,13 @@ namespace DotNet.Testcontainers.Configurations
     /// </summary>
     /// <remarks>
     /// The default value depends on the discovered Docker endpoint. Reading it before
-    /// a resource has resolved the endpoint discovers the endpoint synchronously.
+    /// a resource has been created blocks until the discovery has been completed.
     /// </remarks>
     [CanBeNull]
     public static string DockerHostOverride
     {
-      get => _dockerHostOverride is StrongBox<string> box
-        ? box.Value
-        : DockerEndpointDiscovery.Default.GetProvider() is ICustomConfiguration config
-          ? config.GetDockerHostOverride() : EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride();
-      set => _dockerHostOverride = new StrongBox<string>(value);
+      get => _lazyDockerHostOverride.Value;
+      set => _lazyDockerHostOverride = new Lazy<string>(() => value);
     }
 
     /// <summary>
@@ -62,16 +66,13 @@ namespace DotNet.Testcontainers.Configurations
     /// </summary>
     /// <remarks>
     /// The default value depends on the discovered Docker endpoint. Reading it before
-    /// a resource has resolved the endpoint discovers the endpoint synchronously.
+    /// a resource has been created blocks until the discovery has been completed.
     /// </remarks>
     [CanBeNull]
     public static string DockerSocketOverride
     {
-      get => _dockerSocketOverride is StrongBox<string> box
-        ? box.Value
-        : DockerEndpointDiscovery.Default.GetProvider() is ICustomConfiguration config
-          ? config.GetDockerSocketOverride() : EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride();
-      set => _dockerSocketOverride = new StrongBox<string>(value);
+      get => _lazyDockerSocketOverride.Value;
+      set => _lazyDockerSocketOverride = new Lazy<string>(() => value);
     }
 
     /// <summary>
@@ -172,7 +173,7 @@ namespace DotNet.Testcontainers.Configurations
     /// </summary>
     [NotNull]
     public static IOperatingSystem OS { get; set; }
-      = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Windows(DeferredDockerEndpointAuthenticationConfiguration.Default) : new Unix(DeferredDockerEndpointAuthenticationConfiguration.Default);
+      = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Windows(DockerEndpointAuthConfig) : new Unix(DockerEndpointAuthConfig);
 
     /// <inheritdoc cref="PortForwardingContainer.ExposeHostPortsAsync" />
     public static Task ExposeHostPortsAsync(ushort port, CancellationToken ct = default)

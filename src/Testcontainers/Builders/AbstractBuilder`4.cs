@@ -2,8 +2,6 @@ namespace DotNet.Testcontainers.Builders
 {
   using System;
   using System.Collections.Generic;
-  using System.Linq;
-  using System.Text;
   using DotNet.Testcontainers.Clients;
   using DotNet.Testcontainers.Configurations;
   using DotNet.Testcontainers.Containers;
@@ -151,7 +149,7 @@ namespace DotNet.Testcontainers.Builders
         .NotNull();
 
       _ = Guard.Argument(DockerResourceConfiguration.DockerEndpointAuthConfig, nameof(DockerResourceConfiguration.DockerEndpointAuthConfig))
-        .ThrowIf(argument => argument.Value == null, CreateDockerUnavailableException);
+        .ThrowIf(argument => argument.Value == null, _ => TestcontainersSettings.DockerEndpointDiscovery.CreateDockerUnavailableException());
 
       const string reuseNotSupported = "Reuse cannot be used in conjunction with WithCleanUp(true).";
       _ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))
@@ -172,10 +170,5 @@ namespace DotNet.Testcontainers.Builders
     /// <param name="newValue">The new Docker resource configuration.</param>
     /// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
     protected abstract TBuilderEntity Merge(TConfigurationEntity oldValue, TConfigurationEntity newValue);
-
-    private static Exception CreateDockerUnavailableException(Guard.ArgumentInfo<IDockerEndpointAuthenticationConfiguration> argument)
-    {
-      return DockerEndpointDiscovery.Default.CreateDockerUnavailableException();
-    }
   }
 }

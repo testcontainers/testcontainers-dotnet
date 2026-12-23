@@ -306,7 +306,7 @@ namespace DotNet.Testcontainers.Clients
         .WithLogger(NullLogger.Instance)
         .WithEntrypoint("/bin/sh", "-c")
         .WithCommand("trap 'exit 0' TERM; sleep infinity & wait $!")
-        .WithMount(new UnixSocketMount(configuration.DockerEndpointAuthConfig.Endpoint))
+        .WithMount(new UnixSocketMount(configuration.DockerEndpointAuthConfig))
         .WithResourceMapping(FilePath.Of(contextArchiveFilePath), FilePath.Of(ContextArchiveFilePath));
 
       // Bind-mount the SSH agent sockets and private keys, keeping the path they have

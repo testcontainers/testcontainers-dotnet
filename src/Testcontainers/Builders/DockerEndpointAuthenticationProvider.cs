@@ -10,8 +10,6 @@ namespace DotNet.Testcontainers.Builders
   /// <inheritdoc cref="IDockerEndpointAuthenticationProvider" />
   internal class DockerEndpointAuthenticationProvider : IDockerEndpointAuthenticationProvider
   {
-    private static readonly TaskFactory TaskFactory = new TaskFactory(CancellationToken.None, TaskCreationOptions.None, TaskContinuationOptions.None, TaskScheduler.Default);
-
     [CanBeNull]
     private Exception _cachedException;
 
@@ -28,21 +26,7 @@ namespace DotNet.Testcontainers.Builders
     }
 
     /// <inheritdoc />
-    public virtual bool IsAvailable()
-    {
-      return TaskFactory.StartNew(() => IsAvailableAsync(CancellationToken.None), CancellationToken.None)
-        .Unwrap()
-        .ConfigureAwait(false)
-        .GetAwaiter()
-        .GetResult();
-    }
-
-    /// <summary>
-    /// Checks asynchronously whether a connection to the Docker endpoint can be established.
-    /// </summary>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>True when a connection to the Docker endpoint can be established, otherwise false.</returns>
-    public virtual async Task<bool> IsAvailableAsync(CancellationToken ct = default)
+    public virtual async Task<bool> IsAvailableAsync()
     {
       var authConfig = GetAuthConfig();
 
@@ -55,7 +39,7 @@ namespace DotNet.Testcontainers.Builders
       {
         try
         {
-          await dockerClient.System.PingAsync(ct)
+          await dockerClient.System.PingAsync(CancellationToken.None)
             .ConfigureAwait(false);
 
           _cachedException = null;

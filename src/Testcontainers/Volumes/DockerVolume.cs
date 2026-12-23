@@ -6,7 +6,6 @@ namespace DotNet.Testcontainers.Volumes
   using System.Threading.Tasks;
   using Docker.DotNet;
   using Docker.DotNet.Models;
-  using DotNet.Testcontainers.Builders;
   using DotNet.Testcontainers.Clients;
   using DotNet.Testcontainers.Configurations;
   using JetBrains.Annotations;
@@ -90,13 +89,13 @@ namespace DotNet.Testcontainers.Volumes
     {
       ThrowIfLockNotAcquired();
 
-      _ = await DeferredDockerEndpointAuthenticationConfiguration.EnsureResolvedAsync(_configuration.DockerEndpointAuthConfig, ct)
-        .ConfigureAwait(false);
-
       if (Exists())
       {
         return;
       }
+
+      await TestcontainersSettings.DockerEndpointDiscovery.DiscoverAsync(ct)
+        .ConfigureAwait(false);
 
       await _client.System.LogContainerRuntimeInfoAsync(ct)
         .ConfigureAwait(false);

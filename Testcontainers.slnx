@@ -107,6 +107,7 @@
         <Project Path="tests/Testcontainers.CouchDb.Tests/Testcontainers.CouchDb.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Databases.Tests/Testcontainers.Databases.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Db2.Tests/Testcontainers.Db2.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.DockerEndpointDiscovery.Tests/Testcontainers.DockerEndpointDiscovery.Tests.csproj"/>
         <Project Path="tests/Testcontainers.DynamoDb.Tests/Testcontainers.DynamoDb.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Elasticsearch.Tests/Testcontainers.Elasticsearch.Tests.csproj"/>
         <Project Path="tests/Testcontainers.EventHubs.Tests/Testcontainers.EventHubs.Tests.csproj"/>

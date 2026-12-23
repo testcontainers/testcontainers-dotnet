@@ -6,79 +6,77 @@ namespace DotNet.Testcontainers.Builders
   using System.Text;
   using System.Threading;
   using System.Threading.Tasks;
-  using DotNet.Testcontainers.Configurations;
-  using DotNet.Testcontainers.Containers;
   using JetBrains.Annotations;
 
   /// <summary>
-  /// Discovers the Docker endpoint once and caches the result. The discovery runs
-  /// when a resource asks for the endpoint, not when a builder is created.
+  /// Discovers the Docker endpoint once and shares the result.
   /// </summary>
   internal sealed class DockerEndpointDiscovery
   {
-    private readonly Func<IEnumerable<DockerEndpointAuthenticationProvider>> _providers;
+    private readonly IReadOnlyCollection<DockerEndpointAuthenticationProvider> _authProviders;
 
-    private readonly Lazy<Task<DockerEndpointAuthenticationProvider>> _discovery;
+    private readonly Lazy<Task<DockerEndpointAuthenticationProvider>> _lazyAuthProvider;
 
-    public DockerEndpointDiscovery(Func<IEnumerable<DockerEndpointAuthenticationProvider>> providers)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DockerEndpointDiscovery" /> class.
+    /// </summary>
+    /// <param name="authProviders">A list of Docker endpoint authentication providers.</param>
+    public DockerEndpointDiscovery(IReadOnlyCollection<DockerEndpointAuthenticationProvider> authProviders)
     {
-      _providers = providers;
-      // Task.Run keeps the shared discovery off the first caller's synchronization context.
-      _discovery = new Lazy<Task<DockerEndpointAuthenticationProvider>>(() => Task.Run(DiscoverAsync));
+      _authProviders = authProviders;
+
+      // Run the discovery on the thread pool. It must not depend on the
+      // synchronization context of the first caller.
+      _lazyAuthProvider = new Lazy<Task<DockerEndpointAuthenticationProvider>>(() => Task.Run(FindAuthProviderAsync));
     }
 
-    public static DockerEndpointDiscovery Default { get; }
-      = new DockerEndpointDiscovery(() => TestcontainersSettings.DockerEndpointAuthProviders);
-
     /// <summary>
-    /// Gets a value indicating whether the discovery has been started.
+    /// Discovers the Docker endpoint.
     /// </summary>
-    public bool IsStarted => _discovery.IsValueCreated;
-
-    /// <summary>
-    /// Gets the first applicable and available provider, or null if there is none.
-    /// </summary>
+    /// <remarks>
+    /// All callers share the discovery. Cancellation stops waiting for the result;
+    /// it does not stop the discovery.
+    /// </remarks>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The provider or null.</returns>
-    [ItemCanBeNull]
-    public async Task<DockerEndpointAuthenticationProvider> GetProviderAsync(CancellationToken ct = default)
+    /// <returns>Task that completes when the discovery has been completed.</returns>
+    public async Task DiscoverAsync(CancellationToken ct = default)
     {
-      var discovery = _discovery.Value;
-
-      if (!discovery.IsCompleted && ct.CanBeCanceled)
+      using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
       {
-        // The discovery is shared, so cancelling stops the wait, not the discovery.
-        var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        using (ct.Register(() => cancelled.TrySetResult(true)))
-        {
-          _ = await Task.WhenAny(discovery, cancelled.Task)
-            .ConfigureAwait(false);
-        }
-
-        ct.ThrowIfCancellationRequested();
+        _ = await Task.WhenAny(_lazyAuthProvider.Value, Task.Delay(Timeout.Infinite, linkedCts.Token))
+          .ConfigureAwait(false);
       }
 
-      return await discovery
+      ct.ThrowIfCancellationRequested();
+
+      // Rethrows exceptions.
+      await _lazyAuthProvider.Value
         .ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Gets the provider synchronously. Prefer <see cref="GetProviderAsync" />. This
-    /// path only exists for members that cannot be asynchronous.
+    /// Gets the first applicable and available Docker endpoint authentication provider.
     /// </summary>
-    /// <returns>The provider or null.</returns>
+    /// <remarks>
+    /// Blocks the calling thread until the discovery has been completed. Await
+    /// <see cref="DiscoverAsync" /> first to avoid it.
+    /// </remarks>
+    /// <returns>The Docker endpoint authentication provider or null if no Docker endpoint is available.</returns>
     [CanBeNull]
-    public DockerEndpointAuthenticationProvider GetProvider()
+    public DockerEndpointAuthenticationProvider GetAuthProvider()
     {
-      return _discovery.Value
+      return _lazyAuthProvider.Value
         .GetAwaiter()
         .GetResult();
     }
 
-    public Exception CreateDockerUnavailableException()
+    /// <summary>
+    /// Creates the exception that describes why no Docker endpoint is available.
+    /// </summary>
+    /// <returns>The exception that contains the last exception of each Docker endpoint authentication provider.</returns>
+    public DockerUnavailableException CreateDockerUnavailableException()
     {
-      var unavailableExceptions = _providers()
+      var unavailableExceptions = _authProviders
         .Select(authProvider => authProvider.LastException)
         .Where(exception => exception != null);
 
@@ -94,13 +92,23 @@ namespace DotNet.Testcontainers.Builders
       return new DockerUnavailableException(exceptionInfo.ToString(), exception);
     }
 
-    private async Task<DockerEndpointAuthenticationProvider> DiscoverAsync()
+    private async Task<DockerEndpointAuthenticationProvider> FindAuthProviderAsync()
     {
-      foreach (var provider in _providers())
+      foreach (var authProvider in _authProviders)
       {
-        if (provider.IsApplicable() && await provider.IsAvailableAsync(CancellationToken.None).ConfigureAwait(false))
+        var isApplicable = authProvider.IsApplicable();
+
+        if (!isApplicable)
         {
-          return provider;
+          continue;
+        }
+
+        var isAvailable = await authProvider.IsAvailableAsync()
+          .ConfigureAwait(false);
+
+        if (isAvailable)
+        {
+          return authProvider;
         }
       }
 
