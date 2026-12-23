@@ -5,14 +5,15 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
   using System.Threading;
   using DotNet.Testcontainers.Builders;
   using DotNet.Testcontainers.Commons;
+  using DotNet.Testcontainers.Configurations;
   using Xunit;
 
+  // https://github.com/testcontainers/testcontainers-dotnet/issues/1777.
+  //
+  // The Docker endpoint discovery runs once per process. Other tests in this project
+  // must not start it; otherwise, these tests cannot detect that something waits for it.
   public sealed class BuilderStarvationTest
   {
-    // https://github.com/testcontainers/testcontainers-dotnet/issues/1777.
-    //
-    // The Docker endpoint discovery runs once per process. Other tests in this project
-    // must not start it; otherwise, this test cannot detect that the builder waits for it.
     [Fact]
     public void BuildingResourceDoesNotWaitForThreadPool()
     {
@@ -20,6 +21,39 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       var composeFilePath = Path.Combine(TestSession.TempDirectoryPath, "compose.yml");
       File.WriteAllText(composeFilePath, "services: {}");
 
+      // When
+      // The Docker Compose builder also mounts the Docker socket.
+      // Its path depends on the Docker endpoint.
+      var isCompleted = RunWithoutThreadPool(() => _ = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(composeFilePath).Build());
+
+      // Then
+      Assert.True(isCompleted, "Building the resource waited for the thread pool.");
+    }
+
+    [Fact]
+    public void ExplicitDockerEndpointDoesNotWaitForDiscovery()
+    {
+      // Given
+      var authConfig = new DockerEndpointAuthenticationConfiguration(new Uri("tcp://docker.invalid:2375"));
+      var container = new ContainerBuilder(CommonImages.Alpine).WithDockerEndpoint(authConfig).Build();
+
+      // When
+      var isCompleted = RunWithoutThreadPool(() =>
+      {
+        DockerEndpointDiscovery.Instance.DiscoverAsync(authConfig)
+          .GetAwaiter()
+          .GetResult();
+
+        _ = container.Hostname;
+        _ = new UnixSocketMount(authConfig).Source;
+      });
+
+      // Then
+      Assert.True(isCompleted, "The explicit Docker endpoint waited for the discovery.");
+    }
+
+    private static bool RunWithoutThreadPool(ThreadStart action)
+    {
       ThreadPool.GetMinThreads(out var minWorkerThreads, out _);
       ThreadPool.GetMaxThreads(out var maxWorkerThreads, out var maxCompletionPortThreads);
       Assert.True(ThreadPool.SetMaxThreads(minWorkerThreads, maxCompletionPortThreads));
@@ -29,22 +63,17 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
 
       try
       {
-        // Queue more work items than worker threads. Work items that the builder queues
+        // Queue more work items than worker threads. Work items that the action queues
         // do not run until the event is set.
         for (var i = 0; i < minWorkerThreads * 2; i++)
         {
           ThreadPool.QueueUserWorkItem(_ => releaseWorkers.Wait());
         }
 
-        // When
-        // The Docker Compose builder also mounts the Docker socket.
-        // Its path depends on the Docker endpoint.
-        var thread = new Thread(() => _ = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(composeFilePath).Build());
+        var thread = new Thread(action);
         thread.IsBackground = true;
         thread.Start();
-
-        // Then
-        Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "Building the resource waited for the thread pool.");
+        return thread.Join(TimeSpan.FromSeconds(10));
       }
       finally
       {

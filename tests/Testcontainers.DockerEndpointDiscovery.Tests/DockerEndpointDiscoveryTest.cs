@@ -20,7 +20,7 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       var authConfig = new DeferredDockerEndpointAuthenticationConfiguration(discovery);
 
       // When
-      await Task.WhenAll(discovery.DiscoverAsync(TestContext.Current.CancellationToken), discovery.DiscoverAsync(TestContext.Current.CancellationToken));
+      await Task.WhenAll(discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken), discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken));
       _ = authConfig.Endpoint;
       _ = authConfig.AuthProvider;
 
@@ -38,7 +38,7 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       var authConfig = new DeferredDockerEndpointAuthenticationConfiguration(discovery);
 
       // When
-      await discovery.DiscoverAsync(TestContext.Current.CancellationToken);
+      await discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken);
 
       // Then
       Assert.Throws<DockerUnavailableException>(() => authConfig.Endpoint);
@@ -51,18 +51,19 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       var availableTaskSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
       var authProvider = new AuthProvider(availableTaskSource.Task);
       var discovery = new DockerEndpointDiscovery(new[] { authProvider });
+      var authConfig = new DeferredDockerEndpointAuthenticationConfiguration(discovery);
 
       using var cts = new CancellationTokenSource();
 
       // When
-      var discoverTask = discovery.DiscoverAsync(cts.Token);
+      var discoverTask = discovery.DiscoverAsync(authConfig, cts.Token);
       await cts.CancelAsync();
 
       // Then
       await Assert.ThrowsAnyAsync<OperationCanceledException>(() => discoverTask);
 
       availableTaskSource.SetResult(true);
-      await discovery.DiscoverAsync(TestContext.Current.CancellationToken);
+      await discovery.DiscoverAsync(authConfig, TestContext.Current.CancellationToken);
 
       Assert.Same(authProvider, discovery.GetAuthProvider());
       Assert.Equal(1, authProvider.AvailabilityChecks);

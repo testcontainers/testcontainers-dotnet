@@ -37,11 +37,13 @@ namespace DotNet.Testcontainers.Configurations
     {
       get
       {
+        var dockerSocketOverride = DockerEndpointOverrides.DockerSocket.Invoke(_dockerEndpointAuthConfig);
+
         // If the user has overridden the Docker socket path,
         // use the user-specified path.
-        if (!string.IsNullOrEmpty(TestcontainersSettings.DockerSocketOverride))
+        if (!string.IsNullOrEmpty(dockerSocketOverride))
         {
-          return TestcontainersSettings.DockerSocketOverride;
+          return dockerSocketOverride;
         }
 
         var dockerEndpoint = _dockerEndpointAuthConfig.Endpoint;

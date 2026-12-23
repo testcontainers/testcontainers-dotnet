@@ -16,32 +16,8 @@ namespace DotNet.Testcontainers.Configurations
   [PublicAPI]
   public static class TestcontainersSettings
   {
-    internal static readonly List<DockerEndpointAuthenticationProvider> DockerEndpointAuthProviders
-      = new List<DockerEndpointAuthenticationProvider>
-      {
-        new TestcontainersEndpointAuthenticationProvider(),
-        new MTlsEndpointAuthenticationProvider(),
-        new TlsEndpointAuthenticationProvider(),
-        new EnvironmentEndpointAuthenticationProvider(),
-        new NpipeEndpointAuthenticationProvider(),
-        new UnixEndpointAuthenticationProvider(),
-        new DockerDesktopEndpointAuthenticationProvider(),
-        new RootlessUnixEndpointAuthenticationProvider(),
-      };
-
-    internal static readonly DockerEndpointDiscovery DockerEndpointDiscovery
-      = new DockerEndpointDiscovery(DockerEndpointAuthProviders);
-
     private static readonly IDockerEndpointAuthenticationConfiguration DockerEndpointAuthConfig
-      = new DeferredDockerEndpointAuthenticationConfiguration(DockerEndpointDiscovery);
-
-    private static Lazy<string> _lazyDockerHostOverride
-      = new Lazy<string>(() => DockerEndpointDiscovery.GetAuthProvider() is ICustomConfiguration config
-        ? config.GetDockerHostOverride() : EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride());
-
-    private static Lazy<string> _lazyDockerSocketOverride
-      = new Lazy<string>(() => DockerEndpointDiscovery.GetAuthProvider() is ICustomConfiguration config
-        ? config.GetDockerSocketOverride() : EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride());
+      = new DeferredDockerEndpointAuthenticationConfiguration(DockerEndpointDiscovery.Instance);
 
     static TestcontainersSettings()
     {
@@ -51,28 +27,28 @@ namespace DotNet.Testcontainers.Configurations
     /// Gets or sets the Docker host override value.
     /// </summary>
     /// <remarks>
-    /// The default value depends on the discovered Docker endpoint. Reading it before
-    /// a resource has been created blocks until the discovery has been completed.
+    /// The default value depends on the discovered Docker endpoint. Reading it blocks
+    /// until the discovery has been completed.
     /// </remarks>
     [CanBeNull]
     public static string DockerHostOverride
     {
-      get => _lazyDockerHostOverride.Value;
-      set => _lazyDockerHostOverride = new Lazy<string>(() => value);
+      get => DockerEndpointOverrides.DockerHost.Invoke(DockerEndpointAuthConfig);
+      set => DockerEndpointOverrides.DockerHost = _ => value;
     }
 
     /// <summary>
     /// Gets or sets the Docker socket override value.
     /// </summary>
     /// <remarks>
-    /// The default value depends on the discovered Docker endpoint. Reading it before
-    /// a resource has been created blocks until the discovery has been completed.
+    /// The default value depends on the discovered Docker endpoint. Reading it blocks
+    /// until the discovery has been completed.
     /// </remarks>
     [CanBeNull]
     public static string DockerSocketOverride
     {
-      get => _lazyDockerSocketOverride.Value;
-      set => _lazyDockerSocketOverride = new Lazy<string>(() => value);
+      get => DockerEndpointOverrides.DockerSocket.Invoke(DockerEndpointAuthConfig);
+      set => DockerEndpointOverrides.DockerSocket = _ => value;
     }
 
     /// <summary>

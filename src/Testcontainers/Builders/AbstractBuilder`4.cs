@@ -149,7 +149,7 @@ namespace DotNet.Testcontainers.Builders
         .NotNull();
 
       _ = Guard.Argument(DockerResourceConfiguration.DockerEndpointAuthConfig, nameof(DockerResourceConfiguration.DockerEndpointAuthConfig))
-        .ThrowIf(argument => argument.Value == null, _ => TestcontainersSettings.DockerEndpointDiscovery.CreateDockerUnavailableException());
+        .ThrowIf(argument => argument.Value == null, _ => DockerEndpointDiscovery.Instance.CreateDockerUnavailableException());
 
       const string reuseNotSupported = "Reuse cannot be used in conjunction with WithCleanUp(true).";
       _ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))

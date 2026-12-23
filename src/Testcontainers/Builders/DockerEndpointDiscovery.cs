@@ -6,6 +6,7 @@ namespace DotNet.Testcontainers.Builders
   using System.Text;
   using System.Threading;
   using System.Threading.Tasks;
+  using DotNet.Testcontainers.Configurations;
   using JetBrains.Annotations;
 
   /// <summary>
@@ -31,16 +32,38 @@ namespace DotNet.Testcontainers.Builders
     }
 
     /// <summary>
-    /// Discovers the Docker endpoint.
+    /// Gets the <see cref="DockerEndpointDiscovery" /> instance.
+    /// </summary>
+    public static DockerEndpointDiscovery Instance { get; }
+      = new DockerEndpointDiscovery(new DockerEndpointAuthenticationProvider[]
+      {
+        new TestcontainersEndpointAuthenticationProvider(),
+        new MTlsEndpointAuthenticationProvider(),
+        new TlsEndpointAuthenticationProvider(),
+        new EnvironmentEndpointAuthenticationProvider(),
+        new NpipeEndpointAuthenticationProvider(),
+        new UnixEndpointAuthenticationProvider(),
+        new DockerDesktopEndpointAuthenticationProvider(),
+        new RootlessUnixEndpointAuthenticationProvider(),
+      });
+
+    /// <summary>
+    /// Discovers the Docker endpoint if the configuration depends on it.
     /// </summary>
     /// <remarks>
     /// All callers share the discovery. Cancellation stops waiting for the result;
-    /// it does not stop the discovery.
+    /// it does not stop the discovery. An explicit Docker endpoint does not start it.
     /// </remarks>
+    /// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Task that completes when the discovery has been completed.</returns>
-    public async Task DiscoverAsync(CancellationToken ct = default)
+    public async Task DiscoverAsync(IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, CancellationToken ct = default)
     {
+      if (dockerEndpointAuthConfig is not DeferredDockerEndpointAuthenticationConfiguration)
+      {
+        return;
+      }
+
       using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
       {
         _ = await Task.WhenAny(_lazyAuthProvider.Value, Task.Delay(Timeout.Infinite, linkedCts.Token))
