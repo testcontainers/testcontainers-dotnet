@@ -16,7 +16,7 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
     {
       // Given
       var authProvider = new AuthProvider(Task.FromResult(true));
-      var discovery = new DockerEndpointDiscovery(new[] { authProvider });
+      var discovery = new DockerEndpointDiscovery(() => new[] { authProvider });
       var authConfig = new DeferredDockerEndpointAuthenticationConfiguration(discovery);
 
       // When
@@ -34,7 +34,7 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
     {
       // Given
       var authProvider = new AuthProvider(Task.FromResult(false));
-      var discovery = new DockerEndpointDiscovery(new[] { authProvider });
+      var discovery = new DockerEndpointDiscovery(() => new[] { authProvider });
       var authConfig = new DeferredDockerEndpointAuthenticationConfiguration(discovery);
 
       // When
@@ -50,7 +50,7 @@ namespace DotNet.Testcontainers.DockerEndpointDiscovery.Tests
       // Given
       var availableTaskSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
       var authProvider = new AuthProvider(availableTaskSource.Task);
-      var discovery = new DockerEndpointDiscovery(new[] { authProvider });
+      var discovery = new DockerEndpointDiscovery(() => new[] { authProvider });
       var authConfig = new DeferredDockerEndpointAuthenticationConfiguration(discovery);
 
       using var cts = new CancellationTokenSource();

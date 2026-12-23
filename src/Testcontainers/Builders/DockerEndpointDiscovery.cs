@@ -14,17 +14,19 @@ namespace DotNet.Testcontainers.Builders
   /// </summary>
   internal sealed class DockerEndpointDiscovery
   {
-    private readonly IReadOnlyCollection<DockerEndpointAuthenticationProvider> _authProviders;
+    private readonly Lazy<IReadOnlyCollection<DockerEndpointAuthenticationProvider>> _lazyAuthProviders;
 
     private readonly Lazy<Task<DockerEndpointAuthenticationProvider>> _lazyAuthProvider;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DockerEndpointDiscovery" /> class.
     /// </summary>
-    /// <param name="authProviders">A list of Docker endpoint authentication providers.</param>
-    public DockerEndpointDiscovery(IReadOnlyCollection<DockerEndpointAuthenticationProvider> authProviders)
+    /// <param name="authProvidersFactory">A function that creates the Docker endpoint authentication providers.</param>
+    public DockerEndpointDiscovery(Func<IReadOnlyCollection<DockerEndpointAuthenticationProvider>> authProvidersFactory)
     {
-      _authProviders = authProviders;
+      // Do not create the providers before the discovery starts. They read the Docker
+      // configuration and look for socket files.
+      _lazyAuthProviders = new Lazy<IReadOnlyCollection<DockerEndpointAuthenticationProvider>>(authProvidersFactory);
 
       // Run the discovery on the thread pool. It must not depend on the
       // synchronization context of the first caller.
@@ -35,7 +37,7 @@ namespace DotNet.Testcontainers.Builders
     /// Gets the <see cref="DockerEndpointDiscovery" /> instance.
     /// </summary>
     public static DockerEndpointDiscovery Instance { get; }
-      = new DockerEndpointDiscovery(new DockerEndpointAuthenticationProvider[]
+      = new DockerEndpointDiscovery(() => new DockerEndpointAuthenticationProvider[]
       {
         new TestcontainersEndpointAuthenticationProvider(),
         new MTlsEndpointAuthenticationProvider(),
@@ -99,7 +101,7 @@ namespace DotNet.Testcontainers.Builders
     /// <returns>The exception that contains the last exception of each Docker endpoint authentication provider.</returns>
     public DockerUnavailableException CreateDockerUnavailableException()
     {
-      var unavailableExceptions = _authProviders
+      var unavailableExceptions = _lazyAuthProviders.Value
         .Select(authProvider => authProvider.LastException)
         .Where(exception => exception != null);
 
@@ -117,7 +119,7 @@ namespace DotNet.Testcontainers.Builders
 
     private async Task<DockerEndpointAuthenticationProvider> FindAuthProviderAsync()
     {
-      foreach (var authProvider in _authProviders)
+      foreach (var authProvider in _lazyAuthProviders.Value)
       {
         var isApplicable = authProvider.IsApplicable();
 
