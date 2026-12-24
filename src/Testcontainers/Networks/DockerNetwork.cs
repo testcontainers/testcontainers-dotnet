@@ -6,6 +6,7 @@ namespace DotNet.Testcontainers.Networks
   using System.Threading.Tasks;
   using Docker.DotNet;
   using Docker.DotNet.Models;
+  using DotNet.Testcontainers.Builders;
   using DotNet.Testcontainers.Clients;
   using DotNet.Testcontainers.Configurations;
   using JetBrains.Annotations;
@@ -93,6 +94,9 @@ namespace DotNet.Testcontainers.Networks
       {
         return;
       }
+
+      await DockerEndpointDiscovery.Instance.DiscoverAsync(_configuration.DockerEndpointAuthConfig, ct)
+        .ConfigureAwait(false);
 
       await _client.System.LogContainerRuntimeInfoAsync(ct)
         .ConfigureAwait(false);

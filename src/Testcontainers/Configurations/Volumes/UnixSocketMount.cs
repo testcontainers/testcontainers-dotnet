@@ -10,21 +10,18 @@ namespace DotNet.Testcontainers.Configurations
   {
     private const string DockerSocketFilePath = "/var/run/docker.sock";
 
+    // Do not read the Docker endpoint in the constructor. Reading it blocks the
+    // calling thread until the Docker endpoint discovery has been completed.
+    private readonly IDockerEndpointAuthenticationConfiguration _dockerEndpointAuthConfig;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="UnixSocketMount" /> struct.
     /// </summary>
-    /// <param name="dockerEndpoint">The Docker endpoint.</param>
-    public UnixSocketMount([NotNull] Uri dockerEndpoint)
+    /// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
+    public UnixSocketMount([NotNull] IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig)
     {
-      // If the Docker endpoint is a Unix socket, extract the socket path from the
-      // URI; otherwise, fallback to the default Unix socket path.
-      var source = "unix".Equals(dockerEndpoint.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DockerSocketFilePath;
-
+      _dockerEndpointAuthConfig = dockerEndpointAuthConfig;
       Type = MountType.Bind;
-
-      // If the user has overridden the Docker socket path, use the user-specified
-      // path; otherwise, keep the previously determined source.
-      Source = !string.IsNullOrEmpty(TestcontainersSettings.DockerSocketOverride) ? TestcontainersSettings.DockerSocketOverride : source;
       Target = DockerSocketFilePath;
       AccessMode = AccessMode.ReadOnly;
     }
@@ -36,7 +33,26 @@ namespace DotNet.Testcontainers.Configurations
     public AccessMode AccessMode { get; }
 
     /// <inheritdoc />
-    public string Source { get; }
+    public string Source
+    {
+      get
+      {
+        var dockerSocketOverride = DockerEndpointOverrides.DockerSocket.Invoke(_dockerEndpointAuthConfig);
+
+        // If the user has overridden the Docker socket path,
+        // use the user-specified path.
+        if (!string.IsNullOrEmpty(dockerSocketOverride))
+        {
+          return dockerSocketOverride;
+        }
+
+        var dockerEndpoint = _dockerEndpointAuthConfig.Endpoint;
+
+        // If the Docker endpoint is a Unix socket, extract the socket path from the
+        // URI; otherwise, fall back to the default Unix socket path.
+        return "unix".Equals(dockerEndpoint.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DockerSocketFilePath;
+      }
+    }
 
     /// <inheritdoc />
     public string Target { get; }

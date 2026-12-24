@@ -9,6 +9,7 @@ namespace DotNet.Testcontainers.Containers
   using System.Threading.Tasks;
   using Docker.DotNet;
   using Docker.DotNet.Models;
+  using DotNet.Testcontainers.Builders;
   using DotNet.Testcontainers.Clients;
   using DotNet.Testcontainers.Configurations;
   using DotNet.Testcontainers.Images;
@@ -143,9 +144,11 @@ namespace DotNet.Testcontainers.Containers
     {
       get
       {
-        if (!string.IsNullOrEmpty(TestcontainersSettings.DockerHostOverride))
+        var dockerHostOverride = DockerEndpointOverrides.DockerHost.Invoke(_configuration.DockerEndpointAuthConfig);
+
+        if (!string.IsNullOrEmpty(dockerHostOverride))
         {
-          return TestcontainersSettings.DockerHostOverride;
+          return dockerHostOverride;
         }
 
         var dockerEndpoint = _configuration.DockerEndpointAuthConfig.Endpoint;
@@ -524,6 +527,9 @@ namespace DotNet.Testcontainers.Containers
       {
         return;
       }
+
+      await DockerEndpointDiscovery.Instance.DiscoverAsync(_configuration.DockerEndpointAuthConfig, ct)
+        .ConfigureAwait(false);
 
       await _client.System.LogContainerRuntimeInfoAsync(ct)
         .ConfigureAwait(false);

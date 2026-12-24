@@ -89,6 +89,13 @@
         <Project Path="src/Testcontainers/Testcontainers.csproj"/>
     </Folder>
     <Folder Name="/tests/">
+        <Project Path="tests/Testcontainers.Commons/Testcontainers.Commons.csproj"/>
+        <Project Path="tests/Testcontainers.Tests/Testcontainers.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.Platform.Linux.Tests/Testcontainers.Platform.Linux.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.Platform.Windows.Tests/Testcontainers.Platform.Windows.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.ResourceReaper.Tests/Testcontainers.ResourceReaper.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.DockerEndpointDiscovery.Tests/Testcontainers.DockerEndpointDiscovery.Tests.csproj"/>
+        <Project Path="tests/Testcontainers.Databases.Tests/Testcontainers.Databases.Tests.csproj"/>
         <Project Path="tests/Testcontainers.ActiveMq.Tests/Testcontainers.ActiveMq.Tests.csproj"/>
         <Project Path="tests/Testcontainers.ArangoDb.Tests/Testcontainers.ArangoDb.Tests.csproj"/>
         <Project Path="tests/Testcontainers.AspireDashboard.Tests/Testcontainers.AspireDashboard.Tests.csproj"/>
@@ -100,12 +107,10 @@
         <Project Path="tests/Testcontainers.Chroma.Tests/Testcontainers.Chroma.Tests.csproj"/>
         <Project Path="tests/Testcontainers.ClickHouse.Tests/Testcontainers.ClickHouse.Tests.csproj"/>
         <Project Path="tests/Testcontainers.CockroachDb.Tests/Testcontainers.CockroachDb.Tests.csproj"/>
-        <Project Path="tests/Testcontainers.Commons/Testcontainers.Commons.csproj"/>
         <Project Path="tests/Testcontainers.Consul.Tests/Testcontainers.Consul.Tests.csproj"/>
         <Project Path="tests/Testcontainers.CosmosDb.Tests/Testcontainers.CosmosDb.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Couchbase.Tests/Testcontainers.Couchbase.Tests.csproj"/>
         <Project Path="tests/Testcontainers.CouchDb.Tests/Testcontainers.CouchDb.Tests.csproj"/>
-        <Project Path="tests/Testcontainers.Databases.Tests/Testcontainers.Databases.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Db2.Tests/Testcontainers.Db2.Tests.csproj"/>
         <Project Path="tests/Testcontainers.DynamoDb.Tests/Testcontainers.DynamoDb.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Elasticsearch.Tests/Testcontainers.Elasticsearch.Tests.csproj"/>
@@ -142,8 +147,6 @@
         <Project Path="tests/Testcontainers.Oracle21.Tests/Testcontainers.Oracle21.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Oracle23.Tests/Testcontainers.Oracle23.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Papercut.Tests/Testcontainers.Papercut.Tests.csproj"/>
-        <Project Path="tests/Testcontainers.Platform.Linux.Tests/Testcontainers.Platform.Linux.Tests.csproj"/>
-        <Project Path="tests/Testcontainers.Platform.Windows.Tests/Testcontainers.Platform.Windows.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Playwright.Tests/Testcontainers.Playwright.Tests.csproj"/>
         <Project Path="tests/Testcontainers.PostgreSql.Tests/Testcontainers.PostgreSql.Tests.csproj"/>
         <Project Path="tests/Testcontainers.PubSub.Tests/Testcontainers.PubSub.Tests.csproj"/>
@@ -154,13 +157,11 @@
         <Project Path="tests/Testcontainers.RavenDb.Tests/Testcontainers.RavenDb.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Redis.Tests/Testcontainers.Redis.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Redpanda.Tests/Testcontainers.Redpanda.Tests.csproj"/>
-        <Project Path="tests/Testcontainers.ResourceReaper.Tests/Testcontainers.ResourceReaper.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Seq.Tests/Testcontainers.Seq.Tests.csproj"/>
         <Project Path="tests/Testcontainers.ServiceBus.Tests/Testcontainers.ServiceBus.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Sftp.Tests/Testcontainers.Sftp.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Spanner.Tests/Testcontainers.Spanner.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Temporal.Tests/Testcontainers.Temporal.Tests.csproj"/>
-        <Project Path="tests/Testcontainers.Tests/Testcontainers.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Toxiproxy.Tests/Testcontainers.Toxiproxy.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Typesense.Tests/Testcontainers.Typesense.Tests.csproj"/>
         <Project Path="tests/Testcontainers.Vault.Tests/Testcontainers.Vault.Tests.csproj"/>

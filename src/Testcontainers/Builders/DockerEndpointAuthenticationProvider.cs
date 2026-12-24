@@ -10,8 +10,6 @@ namespace DotNet.Testcontainers.Builders
   /// <inheritdoc cref="IDockerEndpointAuthenticationProvider" />
   internal class DockerEndpointAuthenticationProvider : IDockerEndpointAuthenticationProvider
   {
-    private static readonly TaskFactory TaskFactory = new TaskFactory(CancellationToken.None, TaskCreationOptions.None, TaskContinuationOptions.None, TaskScheduler.Default);
-
     [CanBeNull]
     private Exception _cachedException;
 
@@ -28,7 +26,7 @@ namespace DotNet.Testcontainers.Builders
     }
 
     /// <inheritdoc />
-    public virtual bool IsAvailable()
+    public virtual async Task<bool> IsAvailableAsync()
     {
       var authConfig = GetAuthConfig();
 
@@ -37,32 +35,25 @@ namespace DotNet.Testcontainers.Builders
         return false;
       }
 
-      return TaskFactory.StartNew(async () =>
+      using (var dockerClient = authConfig.GetDockerClientBuilder(ResourceReaper.DefaultSessionId).Build())
+      {
+        try
         {
-          using (var dockerClient = authConfig.GetDockerClientBuilder(ResourceReaper.DefaultSessionId).Build())
-          {
-            try
-            {
-              await dockerClient.System.PingAsync(CancellationToken.None)
-                .ConfigureAwait(false);
+          await dockerClient.System.PingAsync(CancellationToken.None)
+            .ConfigureAwait(false);
 
-              _cachedException = null;
+          _cachedException = null;
 
-              return true;
-            }
-            catch (Exception e)
-            {
-              var message = $"Failed to connect to Docker endpoint at '{dockerClient.Options.Endpoint}'.";
-              _cachedException = new DockerUnavailableException(message, e);
+          return true;
+        }
+        catch (Exception e)
+        {
+          var message = $"Failed to connect to Docker endpoint at '{dockerClient.Options.Endpoint}'.";
+          _cachedException = new DockerUnavailableException(message, e);
 
-              return false;
-            }
-          }
-        }, CancellationToken.None)
-        .Unwrap()
-        .ConfigureAwait(false)
-        .GetAwaiter()
-        .GetResult();
+          return false;
+        }
+      }
     }
 
     /// <inheritdoc />

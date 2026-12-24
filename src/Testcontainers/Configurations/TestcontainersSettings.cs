@@ -2,7 +2,6 @@ namespace DotNet.Testcontainers.Configurations
 {
   using System;
   using System.Collections.Generic;
-  using System.Linq;
   using System.Runtime.InteropServices;
   using System.Threading;
   using System.Threading.Tasks;
@@ -17,26 +16,8 @@ namespace DotNet.Testcontainers.Configurations
   [PublicAPI]
   public static class TestcontainersSettings
   {
-    internal static readonly List<DockerEndpointAuthenticationProvider> DockerEndpointAuthProviders
-      = new List<DockerEndpointAuthenticationProvider>
-      {
-        new TestcontainersEndpointAuthenticationProvider(),
-        new MTlsEndpointAuthenticationProvider(),
-        new TlsEndpointAuthenticationProvider(),
-        new EnvironmentEndpointAuthenticationProvider(),
-        new NpipeEndpointAuthenticationProvider(),
-        new UnixEndpointAuthenticationProvider(),
-        new DockerDesktopEndpointAuthenticationProvider(),
-        new RootlessUnixEndpointAuthenticationProvider(),
-      };
-
-    [CanBeNull]
-    private static readonly IDockerEndpointAuthenticationProvider DockerEndpointAuthProvider
-      = DockerEndpointAuthProviders.FirstOrDefault(authProvider => authProvider.IsApplicable() && authProvider.IsAvailable());
-
-    [CanBeNull]
     private static readonly IDockerEndpointAuthenticationConfiguration DockerEndpointAuthConfig
-      = DockerEndpointAuthProvider?.GetAuthConfig();
+      = new DeferredDockerEndpointAuthenticationConfiguration(DockerEndpointDiscovery.Instance);
 
     static TestcontainersSettings()
     {
@@ -45,18 +26,30 @@ namespace DotNet.Testcontainers.Configurations
     /// <summary>
     /// Gets or sets the Docker host override value.
     /// </summary>
+    /// <remarks>
+    /// The default value depends on the discovered Docker endpoint. Reading it blocks
+    /// until the discovery has been completed.
+    /// </remarks>
     [CanBeNull]
-    public static string DockerHostOverride { get; set; }
-      = DockerEndpointAuthProvider is ICustomConfiguration config
-        ? config.GetDockerHostOverride() : EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride();
+    public static string DockerHostOverride
+    {
+      get => DockerEndpointOverrides.DockerHost.Invoke(DockerEndpointAuthConfig);
+      set => DockerEndpointOverrides.DockerHost = _ => value;
+    }
 
     /// <summary>
     /// Gets or sets the Docker socket override value.
     /// </summary>
+    /// <remarks>
+    /// The default value depends on the discovered Docker endpoint. Reading it blocks
+    /// until the discovery has been completed.
+    /// </remarks>
     [CanBeNull]
-    public static string DockerSocketOverride { get; set; }
-      = DockerEndpointAuthProvider is ICustomConfiguration config
-        ? config.GetDockerSocketOverride() : EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride();
+    public static string DockerSocketOverride
+    {
+      get => DockerEndpointOverrides.DockerSocket.Invoke(DockerEndpointAuthConfig);
+      set => DockerEndpointOverrides.DockerSocket = _ => value;
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the <see cref="ResourceReaper" /> is enabled or not.
