@@ -83,8 +83,8 @@ namespace DotNet.Testcontainers.Builders
     /// Gets the first applicable and available Docker endpoint authentication provider.
     /// </summary>
     /// <remarks>
-    /// Blocks the calling thread until the discovery has been completed. Await
-    /// <see cref="DiscoverAsync" /> first to avoid it.
+    /// Blocks the calling thread until the discovery has been completed.
+    /// It does not block if <see cref="DiscoverAsync" /> has completed the discovery.
     /// </remarks>
     /// <returns>The Docker endpoint authentication provider or null if no Docker endpoint is available.</returns>
     [CanBeNull]
@@ -119,15 +119,11 @@ namespace DotNet.Testcontainers.Builders
 
     private async Task<DockerEndpointAuthenticationProvider> FindAuthProviderAsync()
     {
-      foreach (var authProvider in _lazyAuthProviders.Value)
+      var applicableAuthProviders = _lazyAuthProviders.Value
+        .Where(authProvider => authProvider.IsApplicable());
+
+      foreach (var authProvider in applicableAuthProviders)
       {
-        var isApplicable = authProvider.IsApplicable();
-
-        if (!isApplicable)
-        {
-          continue;
-        }
-
         var isAvailable = await authProvider.IsAvailableAsync()
           .ConfigureAwait(false);
 

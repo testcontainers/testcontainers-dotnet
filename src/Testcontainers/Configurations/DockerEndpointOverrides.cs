@@ -7,8 +7,8 @@ namespace DotNet.Testcontainers.Configurations
   /// Resolves the override values of a Docker endpoint.
   /// </summary>
   /// <remarks>
-  /// An explicit Docker endpoint uses the user-specified overrides only. It does not
-  /// depend on the discovered Docker endpoint.
+  /// An explicit Docker endpoint uses the user-specified overrides only.
+  /// It does not depend on the discovered Docker endpoint.
   /// </remarks>
   internal static class DockerEndpointOverrides
   {
