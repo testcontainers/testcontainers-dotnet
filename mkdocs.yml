@@ -72,6 +72,7 @@ nav:
     - modules/garnet.md
     - modules/spanner.md # Google Cloud
     - modules/grafana.md
+    - modules/meilisearch.md
     - modules/mongodb.md
     - modules/mongodb-atlas-local.md
     - modules/mssql.md
