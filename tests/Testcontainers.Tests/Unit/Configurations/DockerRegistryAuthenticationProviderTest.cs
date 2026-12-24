@@ -92,7 +92,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       public void ResolvePartialDockerRegistry(string jsonDocument, string hostname, bool expectedResult)
       {
         // Given
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+        var jsonElement = JsonElement.Parse(jsonDocument);
 
         // When
         var authenticationProvider = new Base64Provider(jsonElement, NullLogger.Instance);
@@ -118,7 +118,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       public void ShouldGetNull(string jsonDocument, bool isApplicable, string logMessage)
       {
         // Given
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+        var jsonElement = JsonElement.Parse(jsonDocument);
 
         // When
         var authenticationProvider = new Base64Provider(jsonElement, _warnLogger);
@@ -144,7 +144,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       public void ShouldGetAuthConfig(string jsonDocument, string expectedUsername, string expectedPassword, string expectedIdentityToken)
       {
         // Given
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+        var jsonElement = JsonElement.Parse(jsonDocument);
 
         // When
         var authenticationProvider = new Base64Provider(jsonElement, NullLogger.Instance);
@@ -170,7 +170,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       public void ShouldGetNull(string jsonDocument, bool isApplicable)
       {
         // Given
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+        var jsonElement = JsonElement.Parse(jsonDocument);
 
         // When
         var authenticationProvider = new CredsStoreProvider(jsonElement, NullLogger.Instance);
@@ -187,7 +187,7 @@ namespace DotNet.Testcontainers.Tests.Unit
         // Given
         var credsStoreScriptName = Path.ChangeExtension("store", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
         var jsonDocument = "{\"credsStore\":\"" + credsStoreScriptName + "\"}";
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+        var jsonElement = JsonElement.Parse(jsonDocument);
 
         // When
         var authenticationProvider = new CredsStoreProvider(jsonElement, NullLogger.Instance);
@@ -216,7 +216,7 @@ namespace DotNet.Testcontainers.Tests.Unit
       public void ShouldGetNull(string jsonDocument, bool isApplicable)
       {
         // Given
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+        var jsonElement = JsonElement.Parse(jsonDocument);
 
         // When
         var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);
@@ -235,7 +235,7 @@ namespace DotNet.Testcontainers.Tests.Unit
         // Given
         var credHelpersScriptName = Path.ChangeExtension(credHelperName, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
         var jsonDocument = "{\"credHelpers\":{\"" + DockerRegistry + "\":\"" + credHelpersScriptName + "\"}}";
-        var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
+        var jsonElement = JsonElement.Parse(jsonDocument);
 
         // When
         var authenticationProvider = new CredsHelperProvider(jsonElement, NullLogger.Instance);

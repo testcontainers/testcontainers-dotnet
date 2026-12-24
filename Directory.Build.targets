@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- NuGet doesn't support exact versions for project references (NuGet/Home#5556). Modules must depend on the matching core version. -->
+  <Target Name="PinProjectReferenceVersions" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions ProjectVersion="[%(_ProjectReferencesWithVersions.ProjectVersion)]"/>
+    </ItemGroup>
+  </Target>
+</Project>
