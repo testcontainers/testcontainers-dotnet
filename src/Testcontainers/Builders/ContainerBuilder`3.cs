@@ -221,6 +221,35 @@ namespace DotNet.Testcontainers.Builders
       return Clone(new ContainerConfiguration(portBindings: portBindings)).WithExposedPort(containerPort);
     }
 
+    /// <summary>
+    /// Streams content to a file in the created container before it starts.
+    /// </summary>
+    /// <remarks>
+    /// The factory is invoked when the resource is copied, not when the builder
+    /// is configured. Each invocation must return a new readable stream.
+    /// Testcontainers owns and disposes the returned stream.
+    /// The stream must contain exactly the specified number of remaining bytes.
+    /// Unlike snapshot resource mappings, the content is read at copy time.
+    /// </remarks>
+    /// <param name="streamFactory">The factory that creates the source stream.</param>
+    /// <param name="contentLength">The exact number of bytes to copy.</param>
+    /// <param name="target">The target file path in the container.</param>
+    /// <param name="uid">The user ID of the copied file.</param>
+    /// <param name="gid">The group ID of the copied file.</param>
+    /// <param name="fileMode">The POSIX file mode permission.</param>
+    /// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
+    [PublicAPI]
+    public TBuilderEntity WithStreamingResourceMapping(
+      Func<CancellationToken, Task<Stream>> streamFactory,
+      long contentLength,
+      FilePath target,
+      uint uid = 0,
+      uint gid = 0,
+      UnixFileModes fileMode = Unix.FileMode644)
+    {
+      return Clone(new ContainerConfiguration(new StreamingResourceMapping(streamFactory, contentLength, target.Value, uid, gid, fileMode)));
+    }
+
     /// <inheritdoc />
     public TBuilderEntity WithResourceMapping(IResourceMapping resourceMapping)
     {
