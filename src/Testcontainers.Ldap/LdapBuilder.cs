@@ -137,6 +137,38 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
         {
             throw new ArgumentException("The LDAP admin password must be at least 8 UTF-8 bytes long, as enforced by LLDAP.", nameof(password));
         }
+
+        var username = DockerResourceConfiguration.Environments.TryGetValue("LLDAP_LDAP_USER_DN", out var userDn)
+            ? userDn
+            : DefaultUsername;
+
+        if (ContainsLdapDnMetacharacter(username))
+        {
+            throw new ArgumentException("The LDAP admin username must not contain LDAP DN metacharacters.", nameof(username));
+        }
+    }
+
+    private static bool ContainsLdapDnMetacharacter(string username)
+    {
+        if (string.IsNullOrEmpty(username))
+        {
+            return false;
+        }
+
+        if (username[0] is '#' or ' ' || username[username.Length - 1] is ' ')
+        {
+            return true;
+        }
+
+        foreach (var character in username)
+        {
+            if (character is '"' or '\\' or '+' or ',' or ';' or '<' or '>' or '=')
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc />

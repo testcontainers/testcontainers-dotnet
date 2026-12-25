@@ -23,7 +23,7 @@ The following example uses xUnit.net's `IAsyncLifetime` interface to manage the 
     --8<-- "tests/Testcontainers.Ldap.Tests/LdapContainerTest.cs:UseLdapContainer"
     ```
 
-The test example binds as the admin user with `GetBindDn()` and `GetPassword()`. Use `GetConnectionString()` to configure an LDAP client. Use `WithBaseDn` and `WithPassword` to change the directory base DN and admin password.
+The test example binds as the admin user with `GetBindDn()` and `GetPassword()`. Use `GetConnectionString()` to configure an LDAP client. Use `WithBaseDn` and `WithPassword` to change the directory base DN and admin password. Admin usernames set through `LLDAP_LDAP_USER_DN` must not include LDAP DN metacharacters.
 
 The test example uses the following NuGet dependencies:
 

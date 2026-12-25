@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Testcontainers.Ldap;
 
 /// <inheritdoc cref="DockerContainer" />
@@ -60,7 +58,7 @@ public sealed class LdapContainer : DockerContainer
     /// <returns>The LDAP admin bind DN.</returns>
     public string GetBindDn()
     {
-        return "cn=" + EscapeRdnValue(GetUsername()) + ",ou=people," + GetBaseDn();
+        return "cn=" + GetUsername() + ",ou=people," + GetBaseDn();
     }
 
     /// <summary>
@@ -70,35 +68,5 @@ public sealed class LdapContainer : DockerContainer
     public string GetPassword()
     {
         return _configuration.Environments["LLDAP_LDAP_USER_PASS"];
-    }
-
-    private static string EscapeRdnValue(string value)
-    {
-        var escaped = new StringBuilder(value.Length);
-
-        for (var i = 0; i < value.Length; i++)
-        {
-            var character = value[i];
-
-            if (character is '"' or '\\' or '+' or ',' or ';' or '<' or '>' or '=')
-            {
-                escaped.Append('\\');
-                escaped.Append(character);
-            }
-            else if (character is ' ' && (i == 0 || i == value.Length - 1))
-            {
-                escaped.Append("\\ ");
-            }
-            else if (character is '#' && i == 0)
-            {
-                escaped.Append("\\#");
-            }
-            else
-            {
-                escaped.Append(character);
-            }
-        }
-
-        return escaped.ToString();
     }
 }

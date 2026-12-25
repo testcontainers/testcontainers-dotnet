@@ -61,13 +61,39 @@ public sealed class LdapBuilderTest
     }
 
     [Fact]
-    public void GetBindDnEscapesSpecialCharactersInUsername()
+    public void BuildThrowsWhenUsernameContainsComma()
+    {
+        Assert.Throws<ArgumentException>(() => new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithEnvironment("LLDAP_LDAP_USER_DN", "admin,test")
+            .Build());
+    }
+
+    [Fact]
+    public void BuildThrowsWhenUsernameContainsPlus()
+    {
+        Assert.Throws<ArgumentException>(() => new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithEnvironment("LLDAP_LDAP_USER_DN", "admin+test")
+            .Build());
+    }
+
+    [Fact]
+    public void SimpleUsernameProducesUnescapedBindDn()
     {
         var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
-            .WithEnvironment("LLDAP_LDAP_USER_DN", "admin,test")
+            .WithEnvironment("LLDAP_LDAP_USER_DN", "root")
             .Build();
 
-        Assert.Equal(@"cn=admin\,test,ou=people," + LdapBuilder.DefaultBaseDn, ldapContainer.GetBindDn());
+        Assert.Equal("root", ldapContainer.GetUsername());
+        Assert.Equal("cn=root,ou=people," + LdapBuilder.DefaultBaseDn, ldapContainer.GetBindDn());
+    }
+
+    [Fact]
+    public void LdapUriUsesDnsSafeHostForIpv6Loopback()
+    {
+        var connectionString = new Uri(new UriBuilder("ldap", "::1", LdapBuilder.LdapPort).ToString());
+
+        Assert.Equal("[::1]", connectionString.Host);
+        Assert.Equal("::1", connectionString.DnsSafeHost);
     }
 
     [Fact]

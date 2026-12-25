@@ -206,7 +206,7 @@ public abstract class LdapContainerTest : IAsyncLifetime
 
             var connectionString = new Uri(_ldapContainer.GetConnectionString());
             Assert.Equal("ldap", connectionString.Scheme);
-            Assert.Equal(_ldapContainer.Hostname, connectionString.Host);
+            Assert.Equal(_ldapContainer.Hostname, connectionString.DnsSafeHost);
             Assert.Equal(_ldapContainer.GetLdapPort(), connectionString.Port);
             Assert.Equal(_ldapContainer.GetMappedPublicPort(LdapBuilder.LdapPort), _ldapContainer.GetLdapPort());
         }
