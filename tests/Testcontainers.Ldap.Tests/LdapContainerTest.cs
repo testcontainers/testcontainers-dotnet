@@ -2,6 +2,7 @@ namespace Testcontainers.Ldap;
 
 public abstract class LdapContainerTest : IAsyncLifetime
 {
+    // # --8<-- [start:UseLdapContainer]
     private readonly LdapContainer _ldapContainer;
 
     private protected LdapContainerTest(LdapContainer ldapContainer)
@@ -23,16 +24,16 @@ public abstract class LdapContainerTest : IAsyncLifetime
         GC.SuppressFinalize(this);
     }
 
-    // # --8<-- [start:UseLdapContainer]
     [Fact]
     [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
     public async Task AdminBindSucceeds()
     {
         // Given
         using var connection = new LdapConnection();
+        var ldapUri = new Uri(_ldapContainer.GetConnectionString());
 
         // When
-        await connection.ConnectAsync(_ldapContainer.Hostname, _ldapContainer.GetLdapPort(), TestContext.Current.CancellationToken)
+        await connection.ConnectAsync(ldapUri.DnsSafeHost, ldapUri.Port, TestContext.Current.CancellationToken)
             .ConfigureAwait(true);
 
         await connection.BindAsync(_ldapContainer.GetBindDn(), _ldapContainer.GetPassword(), TestContext.Current.CancellationToken)
@@ -41,6 +42,11 @@ public abstract class LdapContainerTest : IAsyncLifetime
         // Then
         Assert.True(connection.Bound);
         Assert.Equal(_ldapContainer.GetConnectionString(), _ldapContainer.GetConnectionString(ConnectionMode.Host));
+    }
+
+    protected virtual ValueTask DisposeAsyncCore()
+    {
+        return _ldapContainer.DisposeAsync();
     }
     // # --8<-- [end:UseLdapContainer]
 
@@ -61,11 +67,6 @@ public abstract class LdapContainerTest : IAsyncLifetime
         // Then
         Assert.False(connection.Bound);
         Assert.Equal(LdapException.InvalidCredentials, exception.ResultCode);
-    }
-
-    protected virtual ValueTask DisposeAsyncCore()
-    {
-        return _ldapContainer.DisposeAsync();
     }
 
     [UsedImplicitly]
@@ -163,6 +164,60 @@ public abstract class LdapContainerTest : IAsyncLifetime
         {
             Assert.Equal(CustomUsername, _ldapContainer.GetUsername());
             Assert.Equal("cn=root,ou=people," + _ldapContainer.GetBaseDn(), _ldapContainer.GetBindDn());
+        }
+    }
+
+    [UsedImplicitly]
+    public sealed class LdapEffectiveDockerConfiguration : LdapContainerTest
+    {
+        private const string BaseDn = "dc=effective,dc=test";
+
+        private const string Password = "effective-secret";
+
+        private const string Username = "root";
+
+        public LdapEffectiveDockerConfiguration()
+            : base(new LdapBuilder(TestSession.GetImageFromDockerfile())
+                .WithEnvironment(new Dictionary<string, string>
+                {
+                    ["LLDAP_LDAP_BASE_DN"] = BaseDn,
+                    ["LLDAP_LDAP_USER_PASS"] = Password,
+                    ["LLDAP_LDAP_USER_DN"] = Username,
+                })
+                .Build())
+        {
+        }
+
+        [Fact]
+        [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+        public async Task AccessorsMatchDockerEnvironment()
+        {
+            var baseDn = await ReadEnvironmentAsync("LLDAP_LDAP_BASE_DN")
+                .ConfigureAwait(true);
+            var password = await ReadEnvironmentAsync("LLDAP_LDAP_USER_PASS")
+                .ConfigureAwait(true);
+            var username = await ReadEnvironmentAsync("LLDAP_LDAP_USER_DN")
+                .ConfigureAwait(true);
+
+            Assert.Equal(baseDn, _ldapContainer.GetBaseDn());
+            Assert.Equal(password, _ldapContainer.GetPassword());
+            Assert.Equal(username, _ldapContainer.GetUsername());
+            Assert.Equal("cn=" + username + ",ou=people," + baseDn, _ldapContainer.GetBindDn());
+
+            var connectionString = new Uri(_ldapContainer.GetConnectionString());
+            Assert.Equal("ldap", connectionString.Scheme);
+            Assert.Equal(_ldapContainer.Hostname, connectionString.Host);
+            Assert.Equal(_ldapContainer.GetLdapPort(), connectionString.Port);
+            Assert.Equal(_ldapContainer.GetMappedPublicPort(LdapBuilder.LdapPort), _ldapContainer.GetLdapPort());
+        }
+
+        private async Task<string> ReadEnvironmentAsync(string name)
+        {
+            var execResult = await _ldapContainer.ExecAsync(new[] { "/bin/sh", "-c", "printenv " + name }, TestContext.Current.CancellationToken)
+                .ConfigureAwait(false);
+
+            Assert.Equal(0, execResult.ExitCode);
+            return execResult.Stdout.Trim();
         }
     }
 }

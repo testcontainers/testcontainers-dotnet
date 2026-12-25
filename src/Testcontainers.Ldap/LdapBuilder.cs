@@ -82,6 +82,7 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// Sets the LDAP admin password.
     /// </summary>
     /// <remarks>
+    /// The password must be at least 8 characters long; shorter values cause LLDAP to fail on first startup.
     /// <include file="LdapBuilder.Generated.xml" path="doc/member[@name='WithPassword(System.String)']/*" />
     /// </remarks>
     /// <param name="password">The LDAP admin password.</param>
@@ -124,9 +125,16 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
             .NotNull()
             .NotEmpty();
 
-        _ = Guard.Argument(DockerResourceConfiguration.Environments["LLDAP_LDAP_USER_PASS"], "Password")
+        var password = DockerResourceConfiguration.Environments["LLDAP_LDAP_USER_PASS"];
+
+        _ = Guard.Argument(password, "Password")
             .NotNull()
             .NotEmpty();
+
+        if (password.Length < 8)
+        {
+            throw new ArgumentException("The LDAP admin password must be at least 8 characters long.", nameof(password));
+        }
     }
 
     /// <inheritdoc />

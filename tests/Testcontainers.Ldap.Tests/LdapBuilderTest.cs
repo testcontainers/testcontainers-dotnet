@@ -15,6 +15,50 @@ public sealed class LdapBuilderTest
     }
 
     [Fact]
+    public void WithBaseDnThrowsWhenEmpty()
+    {
+        Assert.Throws<ArgumentException>(() => new LdapBuilder(TestSession.GetImageFromDockerfile()).WithBaseDn(string.Empty).Build());
+    }
+
+    [Fact]
+    public void WithPasswordThrowsWhenEmpty()
+    {
+        Assert.Throws<ArgumentException>(() => new LdapBuilder(TestSession.GetImageFromDockerfile()).WithPassword(string.Empty).Build());
+    }
+
+    [Fact]
+    public void BuildThrowsWhenPasswordShorterThanEightCharacters()
+    {
+        Assert.Throws<ArgumentException>(() => new LdapBuilder(TestSession.GetImageFromDockerfile()).WithPassword("1234567").Build());
+    }
+
+    [Fact]
+    public void BuildThrowsWhenEnvironmentPasswordShorterThanEightCharacters()
+    {
+        Assert.Throws<ArgumentException>(() => new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithPassword("12345678")
+            .WithEnvironment("LLDAP_LDAP_USER_PASS", "1234567")
+            .Build());
+    }
+
+    [Fact]
+    public void BuildSucceedsWhenPasswordHasEightCharacters()
+    {
+        var exception = Record.Exception(() => new LdapBuilder(TestSession.GetImageFromDockerfile()).WithPassword("12345678").Build());
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void GetBindDnEscapesSpecialCharactersInUsername()
+    {
+        var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithEnvironment("LLDAP_LDAP_USER_DN", "admin,test")
+            .Build();
+
+        Assert.Equal(@"cn=admin\,test,ou=people," + LdapBuilder.DefaultBaseDn, ldapContainer.GetBindDn());
+    }
+
+    [Fact]
     public void ValidOverridesBuild()
     {
         var exception = Record.Exception(() => new LdapBuilder(TestSession.GetImageFromDockerfile())
@@ -73,5 +117,80 @@ public sealed class LdapBuilderTest
 
         Assert.Equal(LdapBuilder.DefaultUsername, ldapContainer.GetUsername());
         Assert.Equal("cn=admin,ou=people," + LdapBuilder.DefaultBaseDn, ldapContainer.GetBindDn());
+    }
+
+    [Fact]
+    public void GenericEnvironmentDictionaryOverrideUpdatesAccessors()
+    {
+        var environments = new Dictionary<string, string>
+        {
+            ["LLDAP_LDAP_BASE_DN"] = "dc=dict,dc=test",
+            ["LLDAP_LDAP_USER_PASS"] = "dict-secret",
+            ["LLDAP_LDAP_USER_DN"] = "root",
+        };
+
+        var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithEnvironment(environments)
+            .Build();
+
+        Assert.Equal("dc=dict,dc=test", ldapContainer.GetBaseDn());
+        Assert.Equal("dict-secret", ldapContainer.GetPassword());
+        Assert.Equal("root", ldapContainer.GetUsername());
+        Assert.Equal("cn=root,ou=people,dc=dict,dc=test", ldapContainer.GetBindDn());
+    }
+
+    [Fact]
+    public void UnrelatedEnvironmentDoesNotChangeAccessors()
+    {
+        var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithBaseDn("dc=keep,dc=me")
+            .WithPassword("keep-secret")
+            .WithEnvironment("LLDAP_JWT_SECRET", "another-jwt-secret-value")
+            .Build();
+
+        Assert.Equal("dc=keep,dc=me", ldapContainer.GetBaseDn());
+        Assert.Equal("keep-secret", ldapContainer.GetPassword());
+        Assert.Equal(LdapBuilder.DefaultUsername, ldapContainer.GetUsername());
+        Assert.Equal("cn=admin,ou=people,dc=keep,dc=me", ldapContainer.GetBindDn());
+    }
+
+    [Fact]
+    public void CloneKeepsEffectiveAccessorValues()
+    {
+        var originalBuilder = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithBaseDn("dc=clone,dc=test")
+            .WithPassword("clone-secret")
+            .WithEnvironment("LLDAP_LDAP_USER_DN", "root");
+
+        var clonedContainer = originalBuilder
+            .WithEnvironment("LLDAP_JWT_SECRET", "cloned-jwt-secret-value")
+            .Build();
+
+        var originalContainer = originalBuilder.Build();
+
+        Assert.Equal("dc=clone,dc=test", originalContainer.GetBaseDn());
+        Assert.Equal("clone-secret", originalContainer.GetPassword());
+        Assert.Equal("root", originalContainer.GetUsername());
+        Assert.Equal("cn=root,ou=people,dc=clone,dc=test", originalContainer.GetBindDn());
+
+        Assert.Equal(originalContainer.GetBaseDn(), clonedContainer.GetBaseDn());
+        Assert.Equal(originalContainer.GetPassword(), clonedContainer.GetPassword());
+        Assert.Equal(originalContainer.GetUsername(), clonedContainer.GetUsername());
+        Assert.Equal(originalContainer.GetBindDn(), clonedContainer.GetBindDn());
+    }
+
+    [Fact]
+    public void MergeKeepsPreviousEnvironmentOverrides()
+    {
+        var ldapContainer = new LdapBuilder(TestSession.GetImageFromDockerfile())
+            .WithEnvironment("LLDAP_LDAP_BASE_DN", "dc=merged,dc=org")
+            .WithEnvironment("LLDAP_LDAP_USER_DN", "root")
+            .WithPassword("merged-secret")
+            .Build();
+
+        Assert.Equal("dc=merged,dc=org", ldapContainer.GetBaseDn());
+        Assert.Equal("root", ldapContainer.GetUsername());
+        Assert.Equal("merged-secret", ldapContainer.GetPassword());
+        Assert.Equal("cn=root,ou=people,dc=merged,dc=org", ldapContainer.GetBindDn());
     }
 }

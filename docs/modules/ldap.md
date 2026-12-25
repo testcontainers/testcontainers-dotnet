@@ -1,6 +1,6 @@
 # LDAP
 
-[LLDAP](https://github.com/lldap/lldap) is a lightweight LDAP server for authentication. This module starts an LLDAP container and exposes the bind DN, password, and LDAP URL that a client needs to connect.
+[LLDAP](https://github.com/lldap/lldap) is a lightweight LDAP server for authentication. This module starts an LLDAP container and exposes the bind DN, password, and LDAP URL that a client needs to connect. It uses known default credentials and is intended for automated tests only, not production deployments.
 
 Add the following dependency to your project file:
 
