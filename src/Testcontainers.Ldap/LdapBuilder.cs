@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Testcontainers.Ldap;
 
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
@@ -82,7 +84,7 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
     /// Sets the LDAP admin password.
     /// </summary>
     /// <remarks>
-    /// The password must be at least 8 characters long; shorter values cause LLDAP to fail on first startup.
+    /// The password must be at least 8 UTF-8 bytes long, as enforced by LLDAP on first startup.
     /// <include file="LdapBuilder.Generated.xml" path="doc/member[@name='WithPassword(System.String)']/*" />
     /// </remarks>
     /// <param name="password">The LDAP admin password.</param>
@@ -131,9 +133,9 @@ public sealed class LdapBuilder : ContainerBuilder<LdapBuilder, LdapContainer, L
             .NotNull()
             .NotEmpty();
 
-        if (password.Length < 8)
+        if (Encoding.UTF8.GetByteCount(password) < 8)
         {
-            throw new ArgumentException("The LDAP admin password must be at least 8 characters long.", nameof(password));
+            throw new ArgumentException("The LDAP admin password must be at least 8 UTF-8 bytes long, as enforced by LLDAP.", nameof(password));
         }
     }
 

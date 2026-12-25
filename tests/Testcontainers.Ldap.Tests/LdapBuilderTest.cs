@@ -42,9 +42,21 @@ public sealed class LdapBuilderTest
     }
 
     [Fact]
-    public void BuildSucceedsWhenPasswordHasEightCharacters()
+    public void BuildSucceedsWhenPasswordHasEightUtf8Bytes()
     {
         var exception = Record.Exception(() => new LdapBuilder(TestSession.GetImageFromDockerfile()).WithPassword("12345678").Build());
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void BuildSucceedsWhenPasswordHasAtLeastEightUtf8Bytes()
+    {
+        const string password = "pässwör";
+
+        Assert.Equal(7, password.Length);
+        Assert.True(Encoding.UTF8.GetByteCount(password) >= 8);
+
+        var exception = Record.Exception(() => new LdapBuilder(TestSession.GetImageFromDockerfile()).WithPassword(password).Build());
         Assert.Null(exception);
     }
 
