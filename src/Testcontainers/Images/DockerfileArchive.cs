@@ -142,11 +142,11 @@ namespace DotNet.Testcontainers.Images
 
       // Only ARG instructions declared before the first FROM instruction are in
       // scope for FROM instructions. Stage-local declarations are not.
-      var argMatches = lines
+      var parsedArguments = lines
         .TakeWhile(line => !RegexPatterns.DockerfileFromLine().IsMatch(line))
         .Select(line => RegexPatterns.DockerfileArgLine().Match(line))
         .Where(match => match.Success)
-        .ToArray();
+        .Select(match => new KeyValuePair<string, string>(match.Groups[nameGroup].Value, match.Groups[valueGroup].Value));
 
       var fromMatches = lines
         .Select(line => RegexPatterns.DockerfileFromLine().Match(line))
@@ -158,9 +158,6 @@ namespace DotNet.Testcontainers.Images
       var builtInArgs = string.IsNullOrEmpty(targetPlatform)
         ? Array.Empty<KeyValuePair<string, string>>()
         : new[] { new KeyValuePair<string, string>(targetPlatformArg, targetPlatform) };
-
-      var parsedArguments = argMatches
-        .Select(match => new KeyValuePair<string, string>(match.Groups[nameGroup].Value, match.Groups[valueGroup].Value));
 
       var args = builtInArgs
         .Concat(parsedArguments)
@@ -319,16 +316,15 @@ namespace DotNet.Testcontainers.Images
     }
 
     /// <summary>
-    /// Gets all accepted Docker archive files.
+    /// Gets all files in the Docker build context, including ignored files.
     /// </summary>
-    /// <param name="path">Directory to Docker configuration files.</param>
-    /// <returns>Returns a list with all accepted Docker archive files.</returns>
+    /// <param name="path">Directory to Docker build context.</param>
+    /// <returns>A lazily enumerated sequence of normalized absolute file paths.</returns>
     private static IEnumerable<string> GetFiles(string path)
     {
       return Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
         .Select(Path.GetFullPath)
-        .Select(Unix.Instance.NormalizePath)
-        .ToArray();
+        .Select(Unix.Instance.NormalizePath);
     }
 
     /// <summary>
@@ -462,6 +458,7 @@ namespace DotNet.Testcontainers.Images
     {
       var trimmed = arg.TrimStart('-');
       var eqIndex = trimmed.IndexOf('=');
+
       if (eqIndex == -1)
       {
         return (trimmed, null);
@@ -469,7 +466,7 @@ namespace DotNet.Testcontainers.Images
       else
       {
         var name = trimmed.Substring(0, eqIndex);
-        var value = trimmed.Substring(eqIndex + 1).Trim().Trim('"', '\'');
+        var value = trimmed.Substring(eqIndex + 1).Trim('"', '\'');
         return (name, value);
       }
     }
