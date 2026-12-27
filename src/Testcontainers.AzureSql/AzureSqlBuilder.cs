@@ -260,6 +260,14 @@ public sealed class AzureSqlBuilder : ContainerBuilder<AzureSqlBuilder, AzureSql
             var execResult = await azureSqlContainer.ExecSqlCmdAsync(new[] { "-C", "-b", "-r", "1", "-x", "-h", "-1", "-W", "-d", database, "-Q", _query }, _ct)
                 .ConfigureAwait(false);
 
+            if (execResult.ExitCode == 1L
+                && (execResult.Stderr ?? string.Empty)
+                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Any(line => string.Equals(line.Trim(), AzureSqlContainer.MissingSqlCmdPasswordMessage, StringComparison.Ordinal)))
+            {
+                throw new InvalidOperationException(AzureSqlContainer.MissingSqlCmdPasswordMessage);
+            }
+
             return 0L.Equals(execResult.ExitCode)
                 && execResult.Stdout
                     .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)

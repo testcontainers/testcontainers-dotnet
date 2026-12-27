@@ -4,8 +4,10 @@ namespace Testcontainers.AzureSql;
 [PublicAPI]
 public sealed class AzureSqlContainer : DockerContainer, IDatabaseContainer
 {
+    internal const string MissingSqlCmdPasswordMessage = "SQLCMDPASSWORD is not configured.";
+
     // Prevent sqlcmd from prompting for a missing password and exiting successfully on EOF.
-    private const string SqlCmdWrapperScript = "if [ -z \"${SQLCMDPASSWORD:-}\" ]; then echo \"SQLCMDPASSWORD is not configured.\" >&2; exit 1; fi; exec \"$@\"";
+    private const string SqlCmdWrapperScript = "if [ -z \"${SQLCMDPASSWORD:-}\" ]; then echo \"" + MissingSqlCmdPasswordMessage + "\" >&2; exit 1; fi; exec \"$@\"";
 
     private static readonly string[] FindSqlCmdFilePath = { "/bin/sh", "-c", "find /opt/mssql-tools*/bin/sqlcmd -type f -print -quit" };
 

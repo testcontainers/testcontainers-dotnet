@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using Microsoft.Extensions.Logging;
 
 namespace Testcontainers.AzureSql;
@@ -11,7 +10,7 @@ public sealed class AzureSqlSecurityTest
 {
     [Fact]
     [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-    public async Task ExecScriptDoesNotLogPassword()
+    public async Task StartupAndExecScriptDoNotLogPassword()
     {
         // Given
         var ct = TestContext.Current.CancellationToken;
@@ -20,13 +19,28 @@ public sealed class AzureSqlSecurityTest
 
         await using var container = new AzureSqlBuilder(TestSession.GetImageFromDockerfile())
             .WithPassword(password)
+            .WithDatabase("SecurityTestDb")
             .WithLogger(logger)
             .Build();
 
         await container.StartAsync(ct)
             .ConfigureAwait(true);
 
-        logger.Messages.Clear();
+        var startupMessages = logger.Messages.ToArray();
+
+        Assert.True(startupMessages.Any(message =>
+            message.Contains("sqlcmd-wrapper", StringComparison.Ordinal)
+            && message.Contains("TC_AZURE_SQL_READY", StringComparison.Ordinal)),
+            "The SQL readiness command log was not captured.");
+
+        Assert.True(startupMessages.Any(message =>
+            message.Contains("sqlcmd-wrapper", StringComparison.Ordinal)
+            && message.Contains("CREATE DATABASE [SecurityTestDb]", StringComparison.Ordinal)),
+            "The database creation command log was not captured.");
+
+        Assert.False(startupMessages.Any(message =>
+            message.Contains(password, StringComparison.Ordinal)),
+            "The configured password was exposed in the startup log.");
 
         // When
         var result = await container.ExecScriptAsync(
@@ -97,8 +111,7 @@ public sealed class AzureSqlSecurityTest
         // Given
         var logger = new CaptureLogger();
 
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
 
         await using var container = new AzureSqlBuilder(TestSession.GetImageFromDockerfile())
             .WithLogger(logger)
@@ -111,14 +124,13 @@ public sealed class AzureSqlSecurityTest
             .Build();
 
         // When
-        cts.CancelAfter(TimeSpan.FromSeconds(30));
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
-                () => container.StartAsync(cts.Token))
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => container.StartAsync(ct))
             .ConfigureAwait(true);
 
         // Then
-        Assert.False(TestContext.Current.CancellationToken.IsCancellationRequested);
+        Assert.Equal("SQLCMDPASSWORD is not configured.", exception.Message);
+        Assert.False(ct.IsCancellationRequested);
 
         Assert.True(logger.Messages.Any(message =>
             message.Contains("sqlcmd-wrapper", StringComparison.Ordinal)
@@ -138,7 +150,7 @@ public sealed class AzureSqlSecurityTest
 
         public bool IsEnabled(LogLevel logLevel)
         {
-            return logLevel >= LogLevel.Information && logLevel != LogLevel.None;
+            return logLevel >= LogLevel.Trace && logLevel != LogLevel.None;
         }
 
         public void Log<TState>(
