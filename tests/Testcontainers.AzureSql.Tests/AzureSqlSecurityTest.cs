@@ -104,41 +104,7 @@ public sealed class AzureSqlSecurityTest
         Assert.Contains("SQLCMDPASSWORD", exception.Message);
     }
 
-    [Fact]
-    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
-    public async Task MissingRuntimePasswordPreventsStartup()
-    {
-        // Given
-        var logger = new CaptureLogger();
-
-        var ct = TestContext.Current.CancellationToken;
-
-        await using var container = new AzureSqlBuilder(TestSession.GetImageFromDockerfile())
-            .WithLogger(logger)
-            .WithCreateParameterModifier(parameters =>
-            {
-                parameters.Env = parameters.Env
-                    .Where(value => !value.StartsWith("SQLCMDPASSWORD=", StringComparison.Ordinal))
-                    .ToList();
-            })
-            .Build();
-
-        // When
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-                () => container.StartAsync(ct))
-            .ConfigureAwait(true);
-
-        // Then
-        Assert.Equal("SQLCMDPASSWORD is not configured.", exception.Message);
-        Assert.False(ct.IsCancellationRequested);
-
-        Assert.True(logger.Messages.Any(message =>
-            message.Contains("sqlcmd-wrapper", StringComparison.Ordinal)
-            && message.Contains("TC_AZURE_SQL_READY", StringComparison.Ordinal)),
-            "The SQL readiness command was not executed.");
-    }
-
-    private sealed class CaptureLogger : ILogger
+    internal sealed class CaptureLogger : ILogger
     {
         public ConcurrentQueue<string> Messages { get; } = new ConcurrentQueue<string>();
 
@@ -164,6 +130,60 @@ public sealed class AzureSqlSecurityTest
             {
                 Messages.Enqueue(formatter(state, exception));
             }
+        }
+    }
+}
+
+[CollectionDefinition(nameof(AzureSqlSecuritySettingsCollection), DisableParallelization = true)]
+public sealed class AzureSqlSecuritySettingsCollection
+{
+}
+
+[Collection(nameof(AzureSqlSecuritySettingsCollection))]
+public sealed class AzureSqlSecuritySettingsTest
+{
+    [Fact]
+    [Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+    public async Task MissingRuntimePasswordPreventsStartup()
+    {
+        var originalTimeout = TestcontainersSettings.WaitStrategyTimeout;
+
+        try
+        {
+            TestcontainersSettings.WaitStrategyTimeout = TimeSpan.FromMinutes(1);
+
+            // Given
+            var logger = new AzureSqlSecurityTest.CaptureLogger();
+
+            var ct = TestContext.Current.CancellationToken;
+
+            await using var container = new AzureSqlBuilder(TestSession.GetImageFromDockerfile())
+                .WithLogger(logger)
+                .WithCreateParameterModifier(parameters =>
+                {
+                    parameters.Env = parameters.Env
+                        .Where(value => !value.StartsWith("SQLCMDPASSWORD=", StringComparison.Ordinal))
+                        .ToList();
+                })
+                .Build();
+
+            // When
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+                    () => container.StartAsync(ct))
+                .ConfigureAwait(true);
+
+            // Then
+            Assert.Equal("SQLCMDPASSWORD is not configured.", exception.Message);
+            Assert.False(ct.IsCancellationRequested);
+
+            Assert.True(logger.Messages.Any(message =>
+                message.Contains("sqlcmd-wrapper", StringComparison.Ordinal)
+                && message.Contains("TC_AZURE_SQL_READY", StringComparison.Ordinal)),
+                "The SQL readiness command was not executed.");
+        }
+        finally
+        {
+            TestcontainersSettings.WaitStrategyTimeout = originalTimeout;
         }
     }
 }
