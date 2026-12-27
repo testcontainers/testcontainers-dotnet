@@ -36,6 +36,7 @@ $GLOBAL_PATTERNS = @(
 )
 
 $DATABASE_MODULES = @(
+    "Testcontainers.AzureSql",
     "Testcontainers.Cassandra",
     "Testcontainers.ClickHouse",
     "Testcontainers.CockroachDb",

@@ -62,6 +62,7 @@ nav:
     - modules/pulsar.md # Apache
     - modules/aspire-dashboard.md
     - modules/aws-emulator.md # AWS
+    - modules/azuresql.md # Azure
     - modules/azurite.md # Azure
     - modules/eventhubs.md # Azure
     - modules/servicebus.md # Azure
