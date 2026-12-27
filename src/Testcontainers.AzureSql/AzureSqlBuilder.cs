@@ -24,13 +24,18 @@ public sealed class AzureSqlBuilder : ContainerBuilder<AzureSqlBuilder, AzureSql
     /// </summary>
     public const string DefaultPassword = "yourStrong(!)Password";
 
+    private const string ReadinessSentinel = "TC_AZURE_SQL_READY";
+
+    private const string DefaultReadinessSql =
+        "SET NOCOUNT ON; SELECT N'" + ReadinessSentinel + "';";
+
     // The Azure SQL container can accept connections before its logical master
     // becomes active. The physical master has database ID 1 in the tested image.
     private const string MasterReadinessSql =
         "SET NOCOUNT ON; " +
         "IF CONVERT(int, SERVERPROPERTY('EngineEdition')) = 5 " +
         "AND DB_NAME() = N'master' AND DB_ID() > 1 " +
-        "BEGIN SELECT 1; END " +
+        "BEGIN SELECT N'" + ReadinessSentinel + "'; END " +
         "ELSE BEGIN THROW 50001, 'Logical master is not ready.', 1; END;";
 
     /// <summary>
@@ -144,6 +149,13 @@ public sealed class AzureSqlBuilder : ContainerBuilder<AzureSqlBuilder, AzureSql
         _ = Guard.Argument(DockerResourceConfiguration.Password, nameof(DockerResourceConfiguration.Password))
             .NotNull()
             .NotEmpty();
+
+        if (DockerResourceConfiguration.Environments == null
+            || !DockerResourceConfiguration.Environments.TryGetValue("SQLCMDPASSWORD", out var password)
+            || string.IsNullOrEmpty(password))
+        {
+            throw new ArgumentException("The 'SQLCMDPASSWORD' environment variable must be configured.", nameof(DockerResourceConfiguration.Environments));
+        }
     }
 
     /// <inheritdoc />
@@ -212,10 +224,7 @@ public sealed class AzureSqlBuilder : ContainerBuilder<AzureSqlBuilder, AzureSql
         var databaseIdentifier = database.Replace("]", "]]");
         var sqlStatement = $"IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = N'{databaseLiteral}') BEGIN CREATE DATABASE [{databaseIdentifier}] END";
 
-        var sqlCmdFilePath = await container.GetSqlCmdFilePathAsync(ct)
-            .ConfigureAwait(false);
-
-        _ = await container.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-x", "-d", DefaultDatabase, "-Q", sqlStatement }, ct)
+        _ = await container.ExecSqlCmdAsync(new[] { "-C", "-b", "-r", "1", "-x", "-d", DefaultDatabase, "-Q", sqlStatement }, ct)
             .ThrowOnFailure()
             .ConfigureAwait(false);
     }
@@ -235,7 +244,7 @@ public sealed class AzureSqlBuilder : ContainerBuilder<AzureSqlBuilder, AzureSql
 
         private readonly string _query;
 
-        public WaitUntil(string database = null, CancellationToken ct = default, string query = "SELECT 1;")
+        public WaitUntil(string database = null, CancellationToken ct = default, string query = DefaultReadinessSql)
         {
             _database = database;
             _ct = ct;
@@ -248,13 +257,13 @@ public sealed class AzureSqlBuilder : ContainerBuilder<AzureSqlBuilder, AzureSql
             var azureSqlContainer = (AzureSqlContainer)container;
             var database = _database ?? azureSqlContainer.Database;
 
-            var sqlCmdFilePath = await azureSqlContainer.GetSqlCmdFilePathAsync(_ct)
+            var execResult = await azureSqlContainer.ExecSqlCmdAsync(new[] { "-C", "-b", "-r", "1", "-x", "-h", "-1", "-W", "-d", database, "-Q", _query }, _ct)
                 .ConfigureAwait(false);
 
-            var execResult = await azureSqlContainer.ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-x", "-d", database, "-Q", _query }, _ct)
-                .ConfigureAwait(false);
-
-            return 0L.Equals(execResult.ExitCode);
+            return 0L.Equals(execResult.ExitCode)
+                && execResult.Stdout
+                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Any(line => string.Equals(line.Trim(), ReadinessSentinel, StringComparison.Ordinal));
         }
     }
 }

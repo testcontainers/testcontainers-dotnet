@@ -4,6 +4,9 @@ namespace Testcontainers.AzureSql;
 [PublicAPI]
 public sealed class AzureSqlContainer : DockerContainer, IDatabaseContainer
 {
+    // Prevent sqlcmd from prompting for a missing password and exiting successfully on EOF.
+    private const string SqlCmdWrapperScript = "if [ -z \"${SQLCMDPASSWORD:-}\" ]; then echo \"SQLCMDPASSWORD is not configured.\" >&2; exit 1; fi; exec \"$@\"";
+
     private static readonly string[] FindSqlCmdFilePath = { "/bin/sh", "-c", "find /opt/mssql-tools*/bin/sqlcmd -type f -print -quit" };
 
     private readonly SemaphoreSlim _sqlCmdDiscoveryLock = new SemaphoreSlim(1, 1);
@@ -118,8 +121,33 @@ public sealed class AzureSqlContainer : DockerContainer, IDatabaseContainer
         await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
             .ConfigureAwait(false);
 
-        return await ExecAsync(new[] { sqlCmdFilePath, "-C", "-b", "-r", "1", "-f", $"i:{encoding.CodePage}", "-U", _configuration.Username, "-P", _configuration.Password, "-d", _configuration.Database, "-i", scriptFilePath }, ct)
+        return await ExecSqlCmdAsync(sqlCmdFilePath, new[] { "-C", "-b", "-r", "1", "-f", $"i:{encoding.CodePage}", "-U", _configuration.Username, "-d", _configuration.Database, "-i", scriptFilePath }, ct)
             .ConfigureAwait(false);
+    }
+
+    internal async Task<ExecResult> ExecSqlCmdAsync(IEnumerable<string> arguments, CancellationToken ct = default)
+    {
+        var sqlCmdFilePath = await GetSqlCmdFilePathAsync(ct)
+            .ConfigureAwait(false);
+
+        return await ExecSqlCmdAsync(sqlCmdFilePath, arguments, ct)
+            .ConfigureAwait(false);
+    }
+
+    private Task<ExecResult> ExecSqlCmdAsync(string sqlCmdFilePath, IEnumerable<string> arguments, CancellationToken ct)
+    {
+        var command = new List<string>
+        {
+            "/bin/sh",
+            "-c",
+            SqlCmdWrapperScript,
+            "sqlcmd-wrapper",
+            sqlCmdFilePath,
+        };
+
+        command.AddRange(arguments);
+
+        return ExecAsync(command, ct);
     }
 
     private async Task<string> FindSqlCmdFilePathAsync(CancellationToken ct)
