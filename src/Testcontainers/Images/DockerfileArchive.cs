@@ -134,6 +134,8 @@ namespace DotNet.Testcontainers.Images
 
       const string imageGroup = "image";
 
+      const string stageGroup = "stage";
+
       var lines = File.ReadAllLines(_dockerfile.FullName)
         .Select(line => line.Trim())
         .Where(line => !string.IsNullOrEmpty(line))
@@ -165,19 +167,30 @@ namespace DotNet.Testcontainers.Images
         .GroupBy(kvp => kvp.Key)
         .ToDictionary(group => group.Key, group => group.Last().Value);
 
-      var stages = fromMatches
-        .Select(line => line.Value)
-        .Select(line => line.Split(new[] { " AS ", " As ", " aS ", " as " }, StringSplitOptions.RemoveEmptyEntries))
-        .Where(substrings => substrings.Length > 1)
-        .Select(substrings => substrings[substrings.Length - 1])
-        .Distinct()
-        .ToArray();
+      // Docker does not distinguish between uppercase and lowercase stage names.
+      var stages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-      var images = fromMatches
-        .Select(match => (FromArgs: match.Groups[argGroup], Image: match.Groups[imageGroup]))
-        .Select(item => (FromArgs: ReplaceVariables(item.FromArgs.Value, args), Image: ReplaceVariables(item.Image.Value, args)))
+      var baseImages = new List<(string FromArgs, string Image)>();
+
+      foreach (var match in fromMatches)
+      {
+        var baseImage = ReplaceVariables(match.Groups[imageGroup].Value, args);
+
+        // A FROM instruction can only refer to a stage that precedes it. Otherwise,
+        // the name refers to an image, even if a later stage has the same name.
+        if (!stages.Contains(baseImage))
+        {
+          baseImages.Add((ReplaceVariables(match.Groups[argGroup].Value, args), baseImage));
+        }
+
+        if (match.Groups[stageGroup].Success)
+        {
+          stages.Add(match.Groups[stageGroup].Value);
+        }
+      }
+
+      var images = baseImages
         .Where(item => !item.Image.Any(char.IsUpper))
-        .Where(item => !stages.Contains(item.Image))
         .Select(item =>
         {
           string platform;

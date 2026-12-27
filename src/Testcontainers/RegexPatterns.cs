@@ -44,7 +44,7 @@ namespace DotNet.Testcontainers
     /// <summary>
     /// The pattern that matches a Dockerfile <c>FROM</c> instruction.
     /// </summary>
-    private const string DockerfileFromLinePattern = "^FROM\\s+(?<arg>--\\S+\\s)*(?<image>\\S+).*";
+    private const string DockerfileFromLinePattern = "^FROM\\s+(?<arg>--\\S+\\s+)*(?<image>\\S+)(?:\\s+AS\\s+(?<stage>\\S+))?.*";
 
     /// <summary>
     /// The pattern that matches a Dockerfile variable reference,

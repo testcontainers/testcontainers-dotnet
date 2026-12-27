@@ -4,6 +4,7 @@ namespace DotNet.Testcontainers.Tests.Unit
   using System.Collections.Generic;
   using System.Collections.ObjectModel;
   using System.IO;
+  using System.Linq;
   using System.Text;
   using System.Threading.Tasks;
   using DotNet.Testcontainers.Builders;
@@ -19,11 +20,18 @@ namespace DotNet.Testcontainers.Tests.Unit
   {
     private readonly IList<string> _dockerfileArchiveFilePaths = new List<string>();
 
+    private readonly string _dockerfileDirectoryPath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"));
+
     public void Dispose()
     {
       foreach (var dockerfileArchiveFilePath in _dockerfileArchiveFilePaths)
       {
         File.Delete(dockerfileArchiveFilePath);
+      }
+
+      if (Directory.Exists(_dockerfileDirectoryPath))
+      {
+        Directory.Delete(_dockerfileDirectoryPath, true);
       }
     }
 
@@ -97,6 +105,44 @@ namespace DotNet.Testcontainers.Tests.Unit
 
       // Then
       Assert.Equivalent(expected, actual);
+    }
+
+    [Theory]
+    [InlineData("FROM alpine:3.20 AS base\nFROM base", new[] { "alpine:3.20" })]
+    [InlineData("FROM alpine:3.20 as base\nFROM base", new[] { "alpine:3.20" })]
+    [InlineData("FROM alpine:3.20 AS Base\nFROM base", new[] { "alpine:3.20" })]
+    [InlineData("FROM alpine:3.20  AS  base\nFROM base", new[] { "alpine:3.20" })]
+    [InlineData("FROM alpine:3.20\tAS\tbase\nFROM base", new[] { "alpine:3.20" })]
+    [InlineData("ARG STAGE=base\nFROM alpine:3.20 AS Base\nFROM $STAGE", new[] { "alpine:3.20" })]
+    [InlineData("FROM alpine:3.20 AS base\nFROM base AS Build\nFROM build", new[] { "alpine:3.20" })]
+    [InlineData("FROM alpine AS alpine\nFROM alpine", new[] { "alpine:latest" })]
+    [InlineData("FROM alpine\nFROM nginx AS alpine", new[] { "alpine:latest", "nginx:latest" })]
+    public async Task DockerfileArchiveGetBaseImagesExcludesPrecedingStages(string dockerfileContent, string[] expected)
+    {
+      // Given
+      var dockerfileArchive = await CreateDockerfileArchiveAsync(dockerfileContent)
+        .ConfigureAwait(true);
+
+      // When
+      var actual = dockerfileArchive.GetBaseImages();
+
+      // Then
+      Assert.Equal(expected, actual.Select(image => image.FullName));
+    }
+
+    [Fact]
+    public async Task DockerfileArchiveGetBaseImagesAcceptsRepeatedWhitespaceAfterFlag()
+    {
+      // Given
+      var dockerfileArchive = await CreateDockerfileArchiveAsync("FROM --platform=linux/amd64  alpine:3.20")
+        .ConfigureAwait(true);
+
+      // When
+      var actual = Assert.Single(dockerfileArchive.GetBaseImages());
+
+      // Then
+      Assert.Equal("alpine:3.20", actual.FullName);
+      Assert.Equal("linux/amd64", actual.Platform);
     }
 
     [Fact]
@@ -354,6 +400,18 @@ namespace DotNet.Testcontainers.Tests.Unit
       Assert.StartsWith("Docker image ", exception.Message);
       Assert.Contains(" has not been created.", exception.Message);
       Assert.EndsWith("The command '/bin/sh -c command-that-does-not-exist' returned a non-zero code: 127", exception.Message);
+    }
+
+    private async Task<DockerfileArchive> CreateDockerfileArchiveAsync(string dockerfileContent)
+    {
+      Directory.CreateDirectory(_dockerfileDirectoryPath);
+
+      await File.WriteAllTextAsync(Path.Combine(_dockerfileDirectoryPath, "Dockerfile"), dockerfileContent, TestContext.Current.CancellationToken)
+        .ConfigureAwait(true);
+
+      IImage image = new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty);
+
+      return new DockerfileArchive(null, _dockerfileDirectoryPath, "Dockerfile", image, new Dictionary<string, string>(), NullLogger.Instance);
     }
 
     private sealed class TestLogger : ILogger
