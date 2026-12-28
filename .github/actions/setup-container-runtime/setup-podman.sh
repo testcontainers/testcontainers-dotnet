@@ -17,6 +17,13 @@ if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
   sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
 fi
 
+# The runner image includes MySQL and its AppArmor profile. AppArmor applies it by
+# path to mysqld in rootless containers too, and Podman cannot stop them anymore.
+mysqld_profile=/etc/apparmor.d/usr.sbin.mysqld
+if [ -e "$mysqld_profile" ]; then
+  sudo apparmor_parser --remove "$mysqld_profile"
+fi
+
 podman_dir="$RUNNER_TEMP/podman"
 socket_path="$podman_dir/podman.sock"
 mkdir -p "$podman_dir"
