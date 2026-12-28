@@ -101,6 +101,12 @@ namespace DotNet.Testcontainers.Configurations
         return ReuseHashProvider(this);
       }
 
+      // Modules derive their own configuration types, which source-generated JSON cannot cover.
+      if (!JsonSerializer.IsReflectionEnabledByDefault)
+      {
+        throw new InvalidOperationException("The default reuse hash requires reflection-based JSON serialization, which is disabled in this application (e.g. Native AOT). Provide a custom hash instead: WithReuse(_ => \"custom-hash\").");
+      }
+
       var jsonUtf8Bytes = JsonSerializer.SerializeToUtf8Bytes(this, GetType(), DefaultJsonSerializerOptions.Instance);
 
 #if NET
