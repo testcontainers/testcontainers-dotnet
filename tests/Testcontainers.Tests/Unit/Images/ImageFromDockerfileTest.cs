@@ -302,9 +302,9 @@ namespace DotNet.Testcontainers.Tests.Unit
         .ConfigureAwait(true);
 
       // Then
-      Assert.Contains(logger.Logs, line => line.Contains("FROM scratch AS base"));
-      Assert.Contains(logger.Logs, line => line.Contains("FROM base AS build"));
-      Assert.DoesNotContain(logger.Logs, line => line.Contains("FROM build AS final"));
+      Assert.Contains(logger.LogMessages, line => line.Contains("FROM scratch AS base"));
+      Assert.Contains(logger.LogMessages, line => line.Contains("FROM base AS build"));
+      Assert.DoesNotContain(logger.LogMessages, line => line.Contains("FROM build AS final"));
     }
 
     [Fact]
@@ -358,17 +358,26 @@ namespace DotNet.Testcontainers.Tests.Unit
 
     private sealed class TestLogger : ILogger
     {
-      public IList<string> Logs { get; }
+      public IList<string> LogMessages { get; }
         = new List<string>();
 
       public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
-        => Logs.Add(formatter(state, exception));
+      {
+        if (IsEnabled(logLevel))
+        {
+          LogMessages.Add(formatter.Invoke(state, exception));
+        }
+      }
 
       public bool IsEnabled(LogLevel logLevel)
-        => true;
+      {
+        return true;
+      }
 
       public IDisposable BeginScope<TState>(TState state) where TState : notnull
-        => null;
+      {
+        return null;
+      }
     }
   }
 }

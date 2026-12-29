@@ -24,7 +24,7 @@ namespace DotNet.Testcontainers.Configurations
     public override void Write(Utf8JsonWriter writer, IEnumerable<string> value, JsonSerializerOptions options)
     {
       var extraHosts = value.Where(host => !host.StartsWith(PortForwardingHostEntry, StringComparison.OrdinalIgnoreCase)).OrderBy(host => host);
-      JsonSerializer.Serialize(writer, extraHosts, SourceGenerationContext.Default.IEnumerableString);
+      JsonSerializer.Serialize(writer, extraHosts, options.GetTypeInfo(typeof(IEnumerable<string>)));
     }
   }
 }

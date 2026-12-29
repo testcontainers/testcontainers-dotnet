@@ -22,17 +22,20 @@ namespace DotNet.Testcontainers.Tests.Unit
       new TraceProgress(logger).Report(message);
 
       // Then
-      Assert.Equal("Auxiliary data: {\"ID\":\"sha256:0\",\"Size\":1}", Assert.Single(logger.Messages));
+      Assert.Equal("Auxiliary data: {\"ID\":\"sha256:0\",\"Size\":1}", Assert.Single(logger.LogMessages));
     }
 
     private sealed class DebugLogger : ILogger
     {
-      public IList<string> Messages { get; }
+      public IList<string> LogMessages { get; }
         = new List<string>();
 
       public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
       {
-        Messages.Add(formatter(state, exception));
+        if (IsEnabled(logLevel))
+        {
+          LogMessages.Add(formatter.Invoke(state, exception));
+        }
       }
 
       public bool IsEnabled(LogLevel logLevel)
