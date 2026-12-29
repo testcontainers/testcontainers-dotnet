@@ -11,7 +11,7 @@ namespace DotNet.Testcontainers.Tests.Unit
   public sealed class TraceProgressTest
   {
     [Fact]
-    public void ReportLogsAuxiliaryData()
+    public void LogsAuxiliaryData()
     {
       // Given
       var logger = new DebugLogger();
@@ -27,7 +27,8 @@ namespace DotNet.Testcontainers.Tests.Unit
 
     private sealed class DebugLogger : ILogger
     {
-      public IList<string> Messages { get; } = new List<string>();
+      public IList<string> Messages { get; }
+        = new List<string>();
 
       public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
       {

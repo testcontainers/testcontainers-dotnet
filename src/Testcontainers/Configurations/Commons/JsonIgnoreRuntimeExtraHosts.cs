@@ -5,6 +5,7 @@ namespace DotNet.Testcontainers.Configurations
   using System.Linq;
   using System.Text.Json;
   using System.Text.Json.Serialization;
+  using DotNet.Testcontainers.Builders;
 
   /// <summary>
   /// Excludes the port-forwarding extra host entry (host.testcontainers.internal)
@@ -17,13 +18,13 @@ namespace DotNet.Testcontainers.Configurations
 
     public override IEnumerable<string> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-      return JsonSerializer.Deserialize<IEnumerable<string>>(ref reader);
+      return JsonSerializer.Deserialize(ref reader, SourceGenerationContext.Default.IEnumerableString);
     }
 
     public override void Write(Utf8JsonWriter writer, IEnumerable<string> value, JsonSerializerOptions options)
     {
       var extraHosts = value.Where(host => !host.StartsWith(PortForwardingHostEntry, StringComparison.OrdinalIgnoreCase)).OrderBy(host => host);
-      JsonSerializer.Serialize(writer, extraHosts, options);
+      JsonSerializer.Serialize(writer, extraHosts, SourceGenerationContext.Default.IEnumerableString);
     }
   }
 }
