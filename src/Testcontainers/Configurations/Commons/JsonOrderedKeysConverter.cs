@@ -5,6 +5,7 @@ namespace DotNet.Testcontainers.Configurations
   using System.Linq;
   using System.Text.Json;
   using System.Text.Json.Serialization;
+  using DotNet.Testcontainers.Builders;
 
   internal class JsonOrderedKeysConverter : JsonConverter<IReadOnlyDictionary<string, string>>
   {
@@ -15,7 +16,7 @@ namespace DotNet.Testcontainers.Configurations
 
     public override IReadOnlyDictionary<string, string> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-      return JsonSerializer.Deserialize<IReadOnlyDictionary<string, string>>(ref reader);
+      return JsonSerializer.Deserialize(ref reader, SourceGenerationContext.Default.IReadOnlyDictionaryStringString);
     }
 
     public override void Write(Utf8JsonWriter writer, IReadOnlyDictionary<string, string> value, JsonSerializerOptions options)

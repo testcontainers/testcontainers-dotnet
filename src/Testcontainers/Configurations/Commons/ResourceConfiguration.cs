@@ -101,6 +101,14 @@ namespace DotNet.Testcontainers.Configurations
         return ReuseHashProvider(this);
       }
 
+      // Modules derive their own configuration types, which the source
+      // generator cannot cover. This check also lets the trimmer remove the
+      // reflection-based serialization below.
+      if (!JsonSerializer.IsReflectionEnabledByDefault)
+      {
+        throw new InvalidOperationException("Cannot calculate the reuse hash because reflection-based JSON serialization is disabled. Use WithReuse(_ => \"custom-hash\") instead.");
+      }
+
       var jsonUtf8Bytes = JsonSerializer.SerializeToUtf8Bytes(this, GetType(), DefaultJsonSerializerOptions.Instance);
 
 #if NET

@@ -22,6 +22,8 @@ _ = new ContainerBuilder("alpine:3.20.0")
   .WithReuse(_ => "custom-hash");
 ```
 
+A custom hash is required if reflection-based JSON serialization is disabled, which is the default for Native AOT and trimmed applications.
+
 !!! warning
 
     A matching custom hash does not guarantee that the resource is compatible. The default implementation derives the hash from the builder configuration, so a match implies an identical configuration. With a custom hash, it is the caller's responsibility to ensure that the hash uniquely and accurately reflects the intended configuration.

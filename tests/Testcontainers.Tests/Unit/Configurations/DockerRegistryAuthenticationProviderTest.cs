@@ -134,7 +134,7 @@ namespace DotNet.Testcontainers.Tests.Unit
         }
         else
         {
-          Assert.Single(_warnLogger.LogMessages, item => logMessage.Equals(item.Item2));
+          Assert.Single(_warnLogger.LogMessages, item => logMessage.Equals(item));
         }
       }
 
@@ -327,35 +327,16 @@ namespace DotNet.Testcontainers.Tests.Unit
       }
     }
 
-    private sealed class Disposable : IDisposable
-    {
-      static Disposable()
-      {
-      }
-
-      private Disposable()
-      {
-      }
-
-      public static IDisposable Empty { get; }
-        = new Disposable();
-
-      public void Dispose()
-      {
-      }
-    }
-
     private sealed class WarnLogger : ILogger
     {
-      private readonly IList<Tuple<LogLevel, string>> _logMessages = new List<Tuple<LogLevel, string>>();
-
-      public IEnumerable<Tuple<LogLevel, string>> LogMessages => _logMessages;
+      public IList<string> LogMessages { get; }
+        = new List<string>();
 
       public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
       {
         if (IsEnabled(logLevel))
         {
-          _logMessages.Add(Tuple.Create(logLevel, formatter.Invoke(state, exception)));
+          LogMessages.Add(formatter.Invoke(state, exception));
         }
       }
 
@@ -364,9 +345,9 @@ namespace DotNet.Testcontainers.Tests.Unit
         return LogLevel.Warning.Equals(logLevel);
       }
 
-      public IDisposable BeginScope<TState>(TState state)
+      public IDisposable BeginScope<TState>(TState state) where TState : notnull
       {
-        return Disposable.Empty;
+        return null;
       }
     }
   }

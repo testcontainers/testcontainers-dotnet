@@ -5,6 +5,7 @@ namespace DotNet.Testcontainers.Clients
   using System.Collections.Generic;
   using System.Text.Json;
   using Docker.DotNet.Models;
+  using DotNet.Testcontainers.Builders;
   using Microsoft.Extensions.Logging;
 
   internal sealed class TraceProgress : IProgress<JSONMessage>
@@ -64,7 +65,7 @@ namespace DotNet.Testcontainers.Clients
 
       if (value.Aux != null)
       {
-        _logger.LogDebug("Auxiliary data: {ExtensionData}", JsonSerializer.Serialize(value.Aux.ExtensionData));
+        _logger.LogDebug("Auxiliary data: {ExtensionData}", JsonSerializer.Serialize(value.Aux.ExtensionData, SourceGenerationContext.Default.IDictionaryStringObject));
       }
     }
   }
