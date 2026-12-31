@@ -5,11 +5,27 @@ set -euo pipefail
 # Stop Docker to prevent tests from silently falling back to it.
 sudo systemctl stop docker.socket docker.service
 
-# The runner image may not include Podman.
-if ! command -v podman > /dev/null; then
-  sudo apt-get update
-  sudo apt-get install --yes podman
-fi
+# The runner image includes an outdated Podman version. The homebrew-core commit
+# pins Podman and its dependencies. Use a commit that is at least 7 days old.
+homebrew_core_commit=47167a2277096026434ba9f20e88e264c682a07a # Podman 6.2.1
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_FROM_API=1
+git clone --quiet --depth 1 --revision "$homebrew_core_commit" https://github.com/Homebrew/homebrew-core "$(brew --repository homebrew/core)"
+brew install podman
+
+# Use conmon and crun from Homebrew instead of the outdated ones in /usr/bin, and
+# allow ping in containers.
+mkdir -p "$HOME/.config/containers"
+cat > "$HOME/.config/containers/containers.conf" << EOF
+[containers]
+default_sysctls = ["net.ipv4.ping_group_range=0 0"]
+
+[engine]
+conmon_path = ["$HOMEBREW_PREFIX/bin/conmon"]
+
+[engine.runtimes]
+crun = ["$HOMEBREW_PREFIX/bin/crun"]
+EOF
 
 # Ubuntu 24.04 restricts unprivileged user namespaces, which rootless Podman needs.
 # https://github.com/actions/runner-images/issues/10443.
