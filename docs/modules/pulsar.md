@@ -36,11 +36,11 @@ To execute the tests, use the command `dotnet test` from a terminal.
 ## Access Apache Pulsar
 
 ```csharp title="Gets the Pulsar broker URL"
-string pulsarBrokerUrl = _pulsarContainer.GetPulsarBrokerUrl();
+string pulsarBrokerUrl = _pulsarContainer.GetBrokerAddress();
 ```
 
 ```csharp title="Gets the Pulsar service URL"
-string pulsarServiceUrl = _pulsarContainer.GetHttpServiceUrl();
+string pulsarServiceUrl = _pulsarContainer.GetServiceAddress();
 ```
 
 ## Enable token authentication
@@ -48,7 +48,7 @@ string pulsarServiceUrl = _pulsarContainer.GetHttpServiceUrl();
 If you need to use token authentication, use the following builder configuration to enable authentication:
 
 ```csharp
-PulsarContainer _pulsarContainer = new PulsarBuilder("apachepulsar/pulsar:3.0.9").WithTokenAuthentication().Build();
+PulsarContainer _pulsarContainer = new PulsarBuilder("apachepulsar/pulsar:3.0.9").WithAuthentication().Build();
 ```
 
 Start the container and obtain an authentication token with a specified expiration time
@@ -70,7 +70,7 @@ var authToken = await container.CreateAuthenticationTokenAsync(Timeout.InfiniteT
 If you need to use Pulsar Functions, use the following builder configuration to enable it:
 
 ```csharp
-PulsarContainer _pulsarContainer = new PulsarBuilder("apachepulsar/pulsar:3.0.9").WithFunctions().Build();
+PulsarContainer _pulsarContainer = new PulsarBuilder("apachepulsar/pulsar:3.0.9").WithFunctionsWorker().Build();
 ```
 
 ## Default configuration
