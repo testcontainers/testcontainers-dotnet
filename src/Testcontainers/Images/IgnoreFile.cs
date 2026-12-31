@@ -31,7 +31,7 @@ namespace DotNet.Testcontainers.Images
         .Where(line => !line.StartsWith('#'))
 
         // Exclude files and directories. The root of the build context is the root directory.
-        .Select(line => line.Trim('/'))
+        .Select(NormalizePath)
 
         // Remove empty line.
         .Where(line => !string.IsNullOrEmpty(line))
@@ -45,7 +45,7 @@ namespace DotNet.Testcontainers.Images
           switch (line[0])
           {
             case '!':
-              lines.Add(new KeyValuePair<string, bool>(line.Substring(1).Trim('/'), true));
+              lines.Add(new KeyValuePair<string, bool>(NormalizePath(line.Substring(1).Trim()), true));
               break;
             default:
               lines.Add(new KeyValuePair<string, bool>(line, false));
@@ -141,6 +141,16 @@ namespace DotNet.Testcontainers.Images
     public bool Denies(string file)
     {
       return !Accepts(file);
+    }
+
+    /// <summary>
+    /// Removes empty and current directory (<c>.</c>) segments from the path.
+    /// </summary>
+    /// <param name="path">The path to normalize.</param>
+    /// <returns>The normalized path.</returns>
+    private static string NormalizePath(string path)
+    {
+      return string.Join("/", path.Split('/').Where(segment => segment.Length > 0 && !".".Equals(segment, StringComparison.Ordinal)));
     }
 
     /// <summary>
