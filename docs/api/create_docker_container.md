@@ -108,6 +108,38 @@ For remote sources, you can copy a file from a URL to a target directory or file
         FilePath.Of("/app/appsettings.json"));
     ```
 
+### Streaming resource mappings
+
+Use `WithStreamingResourceMapping` to copy a file or stream
+larger than 2 GiB into a container without buffering the
+entire resource in memory.
+
+```csharp
+var source = new FileInfo("large-file.bin");
+
+var container = new ContainerBuilder("alpine:3.20.0")
+    .WithStreamingResourceMapping(
+        _ => Task.FromResult<Stream>(source.OpenRead()),
+        source.Length,
+        FilePath.Of("/large-file.bin"))
+    .Build();
+```
+
+The stream factory is invoked when a new container is created,
+not when the builder is configured or built. Each invocation
+must return a new readable stream. Testcontainers disposes
+the returned stream after the transfer.
+
+The specified content length must match the remaining bytes
+in the stream. Testcontainers creates the TAR archive internally.
+
+Unlike the existing file-based `WithResourceMapping` overload,
+streaming resource mappings do not capture a snapshot of the
+source content during builder configuration.
+
+When an existing container is reused, resource mappings are
+not transferred again.
+
 ### Specifying file ownership
 
 When copying files into a container, you can specify the user ID (UID) and group ID (GID) to set the correct ownership of the copied files. This is particularly useful when the container runs as a non-root user or when specific file permissions are required for security or application functionality.

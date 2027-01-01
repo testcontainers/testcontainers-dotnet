@@ -92,6 +92,12 @@ namespace DotNet.Testcontainers.Configurations
       ConnectionStringProviderFactory = connectionStringProviderFactory;
     }
 
+    internal ContainerConfiguration(StreamingResourceMapping streamingResourceMapping)
+      : this()
+    {
+      StreamingResourceMappings = new[] { streamingResourceMapping };
+    }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ContainerConfiguration" /> class.
     /// </summary>
@@ -130,6 +136,9 @@ namespace DotNet.Testcontainers.Configurations
       ExposedPorts = BuildConfiguration.Combine(oldValue.ExposedPorts, newValue.ExposedPorts);
       PortBindings = BuildConfiguration.Combine(oldValue.PortBindings, newValue.PortBindings);
       ResourceMappings = BuildConfiguration.Combine(oldValue.ResourceMappings, newValue.ResourceMappings);
+      StreamingResourceMappings = BuildConfiguration.Combine(
+        (oldValue as ContainerConfiguration)?.StreamingResourceMappings,
+        (newValue as ContainerConfiguration)?.StreamingResourceMappings);
       Containers = BuildConfiguration.Combine(oldValue.Containers, newValue.Containers);
       Mounts = BuildConfiguration.Combine(oldValue.Mounts, newValue.Mounts);
       Networks = BuildConfiguration.Combine(oldValue.Networks, newValue.Networks);
@@ -191,6 +200,9 @@ namespace DotNet.Testcontainers.Configurations
     /// <inheritdoc />
     [JsonIgnore]
     public IEnumerable<IResourceMapping> ResourceMappings { get; }
+
+    [JsonIgnore]
+    internal IEnumerable<StreamingResourceMapping> StreamingResourceMappings { get; } = Array.Empty<StreamingResourceMapping>();
 
     /// <inheritdoc />
     [JsonIgnore]

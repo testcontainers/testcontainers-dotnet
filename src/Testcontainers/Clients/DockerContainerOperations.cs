@@ -122,6 +122,16 @@ namespace DotNet.Testcontainers.Clients
       }
     }
 
+    public Task ExtractArchiveToContainerAsync(string id, string path, Stream tarStream, CancellationToken ct = default)
+    {
+      var copyToContainerParameters = new CopyToContainerParameters
+      {
+        Path = path,
+      };
+
+      return DockerClient.Containers.ExtractArchiveToContainerAsync(id, copyToContainerParameters, tarStream, ct);
+    }
+
     public Task ExtractArchiveToContainerAsync(string id, string path, TarOutputMemoryStream tarStream, CancellationToken ct = default)
     {
       Logger.CopyArchiveToDockerContainer(id, tarStream.ContentLength);

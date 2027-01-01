@@ -219,6 +219,29 @@ namespace DotNet.Testcontainers.Clients
       return Container.ExecAsync(id, command, ct);
     }
 
+    private async Task CopyStreamingAsync(string id, StreamingResourceMapping streamingResourceMapping, CancellationToken ct)
+    {
+      using (var stream = await streamingResourceMapping.OpenReadAsync(ct).ConfigureAwait(false))
+      {
+        var contentLength = await TarOutputMemoryStream.TransferAsync(
+            "/",
+            _logger,
+            (archive, token) => archive.AddAsync(
+              stream,
+              streamingResourceMapping.ContentLength,
+              streamingResourceMapping.Target,
+              streamingResourceMapping.UserId,
+              streamingResourceMapping.GroupId,
+              streamingResourceMapping.FileMode,
+              token),
+            (archive, token) => Container.ExtractArchiveToContainerAsync(id, "/", archive, token),
+            ct)
+          .ConfigureAwait(false);
+
+        _logger.CopyArchiveToDockerContainer(id, contentLength);
+      }
+    }
+
     /// <inheritdoc />
     public async Task CopyAsync(string id, IResourceMapping resourceMapping, CancellationToken ct = default)
     {
@@ -359,6 +382,12 @@ namespace DotNet.Testcontainers.Clients
       if (configuration.Networks.Any() && PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State))
       {
         await Network.ConnectAsync("bridge", id, ct)
+          .ConfigureAwait(false);
+      }
+
+      if (configuration is ContainerConfiguration containerConfiguration)
+      {
+        await Task.WhenAll(containerConfiguration.StreamingResourceMappings.Select(resourceMapping => CopyStreamingAsync(id, resourceMapping, ct)))
           .ConfigureAwait(false);
       }
 
