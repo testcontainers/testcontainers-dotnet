@@ -174,7 +174,7 @@ namespace DotNet.Testcontainers.Images
       /// <inheritdoc />
       public string Replace(string input)
       {
-        return input.Replace("**", "(.+)");
+        return input.Replace("**", "(.+)?");
       }
     }
 

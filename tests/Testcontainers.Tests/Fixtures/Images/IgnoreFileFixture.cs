@@ -23,6 +23,7 @@ namespace DotNet.Testcontainers.Tests.Fixtures
       var ignoreNonRecursiveNestedFiles = new IgnoreFile(new[] { "*/*/temp*" }, logger);
       var ignoreRecursiveFiles = new IgnoreFile(new[] { "**/*.txt", "**/.idea", "**/.vs", "**/.git", "!**/.gitignore", "!.git/HEAD", "!.git/refs/heads/**", "src/**/lipsum.config" }, logger);
       var ignoreSingleCharacterFiles = new IgnoreFile(new[] { "temp?" }, logger);
+      var ignoreRecursiveSingleCharacterFiles = new IgnoreFile(new[] { "**?.txt" }, logger);
       var ignoreExceptionFiles = new IgnoreFile(new[] { "*.md", "!README*.md", "README-secret.md" }, logger);
       var ignoreCurrentDirectory = new IgnoreFile(new[] { "./" }, logger);
       var ignoreCurrentDirectoryFilesAndDirectories = new IgnoreFile(new[] { "./bin", "src/./obj/", "src//temp", "my dir /" }, logger);
@@ -91,6 +92,8 @@ namespace DotNet.Testcontainers.Tests.Fixtures
       Add(ignoreSingleCharacterFiles, "temp1/file.txt", false);
       Add(ignoreSingleCharacterFiles, "temp12", true);
       Add(ignoreSingleCharacterFiles, "lipsum/temp", true);
+      Add(ignoreRecursiveSingleCharacterFiles, "a.txt", false);
+      Add(ignoreRecursiveSingleCharacterFiles, "lipsum/a.txt", false);
       Add(ignoreExceptionFiles, "CODE_OF_CONDUCT.md", false);
       Add(ignoreExceptionFiles, "README-secret.md", false);
       Add(ignoreExceptionFiles, "README.md", true);
