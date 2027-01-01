@@ -31,7 +31,8 @@ namespace DotNet.Testcontainers.Images
         .Where(line => !line.StartsWith('#'))
 
         // Exclude files and directories. The root of the build context is the root directory.
-        .Select(NormalizePath)
+        // Docker trims the pattern again after removing the trailing slash.
+        .Select(line => NormalizePattern(line).Trim())
 
         // Remove empty line.
         .Where(line => !string.IsNullOrEmpty(line))
@@ -45,7 +46,7 @@ namespace DotNet.Testcontainers.Images
           switch (line[0])
           {
             case '!':
-              lines.Add(new KeyValuePair<string, bool>(NormalizePath(line.Substring(1).TrimStart()), true));
+              lines.Add(new KeyValuePair<string, bool>(NormalizePattern(line.Substring(1).TrimStart()), true));
               break;
             default:
               lines.Add(new KeyValuePair<string, bool>(line, false));
@@ -144,13 +145,13 @@ namespace DotNet.Testcontainers.Images
     }
 
     /// <summary>
-    /// Removes empty and current directory (<c>.</c>) segments from the path.
+    /// Removes empty and current directory (<c>.</c>) segments from the pattern.
     /// </summary>
-    /// <param name="path">The path to normalize.</param>
-    /// <returns>The normalized path.</returns>
-    private static string NormalizePath(string path)
+    /// <param name="pattern">The pattern to normalize.</param>
+    /// <returns>The normalized pattern.</returns>
+    private static string NormalizePattern(string pattern)
     {
-      return string.Join("/", path.Split('/').Where(segment => segment.Length > 0 && !".".Equals(segment, StringComparison.Ordinal)));
+      return string.Join("/", pattern.Split('/').Where(segment => segment.Length > 0 && !".".Equals(segment, StringComparison.Ordinal)));
     }
 
     /// <summary>
