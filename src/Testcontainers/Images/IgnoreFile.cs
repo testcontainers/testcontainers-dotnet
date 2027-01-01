@@ -11,7 +11,7 @@ namespace DotNet.Testcontainers.Images
   /// </summary>
   public class IgnoreFile
   {
-    private static readonly ISearchAndReplace<string>[] PrepareRegex = { default(EscapeRegex), default(PrepareRecursiveWildcards), default(PrepareNonRecursiveWildcards), default(PrepareZeroOrOneQuantifier) };
+    private static readonly ISearchAndReplace<string>[] PrepareRegex = { default(EscapeRegex), default(PrepareRecursiveWildcards), default(PrepareNonRecursiveWildcards), default(PrepareSingleCharacterWildcards) };
 
     private readonly KeyValuePair<Regex, bool>[] _ignorePatterns;
 
@@ -193,14 +193,16 @@ namespace DotNet.Testcontainers.Images
     }
 
     /// <summary>
-    /// Searches and replaces a string with zero-or-one quantifier ?.
+    /// Searches and replaces a string with single character wildcards ?.
     /// </summary>
-    private readonly struct PrepareZeroOrOneQuantifier : ISearchAndReplace<string>
+    private readonly struct PrepareSingleCharacterWildcards : ISearchAndReplace<string>
     {
+      private const string MatchOneExceptPathSeparator = "[^\\\\\\/]";
+
       /// <inheritdoc />
       public string Replace(string input)
       {
-        return input.Contains("\\?") ? $"{input.Replace("\\?", ".?")}$" : input;
+        return input.Replace("\\?", MatchOneExceptPathSeparator);
       }
     }
   }

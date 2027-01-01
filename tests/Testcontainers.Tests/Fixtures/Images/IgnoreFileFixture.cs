@@ -86,8 +86,9 @@ namespace DotNet.Testcontainers.Tests.Fixtures
       Add(ignoreRecursiveFiles, ".git/refs/heads/bugfix/gh-1119", true);
       Add(ignoreRecursiveFiles, "src/lorem/temp", true);
       Add(ignoreRecursiveFiles, "lipsum.config", true);
-      Add(ignoreSingleCharacterFiles, "temp", false);
+      Add(ignoreSingleCharacterFiles, "temp", true);
       Add(ignoreSingleCharacterFiles, "temp1", false);
+      Add(ignoreSingleCharacterFiles, "temp1/file.txt", false);
       Add(ignoreSingleCharacterFiles, "temp12", true);
       Add(ignoreSingleCharacterFiles, "lipsum/temp", true);
       Add(ignoreExceptionFiles, "CODE_OF_CONDUCT.md", false);
