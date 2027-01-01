@@ -26,7 +26,7 @@ namespace DotNet.Testcontainers.Tests.Fixtures
       var ignoreExceptionFiles = new IgnoreFile(new[] { "*.md", "!README*.md", "README-secret.md" }, logger);
       var ignoreCurrentDirectory = new IgnoreFile(new[] { "./" }, logger);
       var ignoreCurrentDirectoryFilesAndDirectories = new IgnoreFile(new[] { "./bin", "src/./obj/", "src//temp" }, logger);
-      var ignoreAllCurrentDirectoryFilesAndDirectories = new IgnoreFile(new[] { "./*", "!./README.md", "! LICENSE" }, logger);
+      var ignoreAllCurrentDirectoryFilesAndDirectories = new IgnoreFile(new[] { "./*", "!./README.md", "! LICENSE", "!my dir /" }, logger);
       Add(ignoreFilesAndDirectories, "bin/Debug", false);
       Add(ignoreFilesAndDirectories, "bin-old/Debug", true);
       Add(ignoreFilesAndDirectories, "obj/Debug", false);
@@ -102,6 +102,7 @@ namespace DotNet.Testcontainers.Tests.Fixtures
       Add(ignoreAllCurrentDirectoryFilesAndDirectories, "bin/Debug", false);
       Add(ignoreAllCurrentDirectoryFilesAndDirectories, "README.md", true);
       Add(ignoreAllCurrentDirectoryFilesAndDirectories, "LICENSE", true);
+      Add(ignoreAllCurrentDirectoryFilesAndDirectories, "my dir /file.txt", true);
     }
   }
 }

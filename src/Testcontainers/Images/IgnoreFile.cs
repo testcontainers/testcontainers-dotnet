@@ -45,7 +45,7 @@ namespace DotNet.Testcontainers.Images
           switch (line[0])
           {
             case '!':
-              lines.Add(new KeyValuePair<string, bool>(NormalizePath(line.Substring(1).Trim()), true));
+              lines.Add(new KeyValuePair<string, bool>(NormalizePath(line.Substring(1).TrimStart()), true));
               break;
             default:
               lines.Add(new KeyValuePair<string, bool>(line, false));
