@@ -86,6 +86,7 @@
         <PackageVersion Include="Net.IBM.Data.Db2-osx" Version="10.0.0.200"/>
         <PackageVersion Include="Net.IBM.Data.Db2" Version="10.0.0.200"/>
         <PackageVersion Include="Newtonsoft.Json" Version="13.0.4"/>
+        <PackageVersion Include="Novell.Directory.Ldap.NETStandard" Version="4.1.0"/>
         <PackageVersion Include="Npgsql" Version="10.0.3"/>
         <PackageVersion Include="OllamaSharp" Version="5.4.26"/>
         <PackageVersion Include="OpenSearch.Client" Version="2.1.0"/>
