@@ -3,11 +3,12 @@ namespace DotNet.Testcontainers.Tests.Unit
   using System;
   using System.IO;
   using System.Runtime.InteropServices;
+  using System.Text.RegularExpressions;
   using DotNet.Testcontainers.Builders;
   using DotNet.Testcontainers.Configurations;
   using Xunit;
 
-  public sealed class DockerEndpointAuthenticationProviderTest
+  public sealed partial class DockerEndpointAuthenticationProviderTest
   {
     private const string DockerHost = "tcp://127.0.0.1:2375";
 
@@ -62,13 +63,15 @@ namespace DotNet.Testcontainers.Tests.Unit
       }
     }
 
-    public sealed class RootlessUnixEndpointAuthenticationProviderTest
+    public sealed partial class RootlessUnixEndpointAuthenticationProviderTest
     {
+      [GeneratedRegex("^/run/user/[0-9]+/docker\\.sock$")]
+      private static partial Regex RunUserSocketPath();
+
       [Fact]
       public void GetSocketPathFromRunDirReturnsSocketPathInRunUserDirectory()
       {
-        Assert.StartsWith("/run/user/", RunDirProvider.SocketPath);
-        Assert.EndsWith("/docker.sock", RunDirProvider.SocketPath);
+        Assert.Matches(RunUserSocketPath(), RunDirProvider.SocketPath);
       }
 
       private sealed class RunDirProvider : RootlessUnixEndpointAuthenticationProvider
