@@ -36,7 +36,7 @@ jobs:
           pattern: Testcontainers*-docker
 
       - name: Publish Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
         with:
           name: test-report
           path: '**/*.trx'
