@@ -11,7 +11,7 @@ namespace DotNet.Testcontainers.Images
   /// </summary>
   public class IgnoreFile
   {
-    private static readonly ISearchAndReplace<string>[] PrepareRegex = { default(EscapeRegex), default(PrepareRecursiveWildcards), default(PrepareNonRecursiveWildcards), default(PrepareZeroOrOneQuantifier) };
+    private static readonly ISearchAndReplace<string>[] PrepareRegex = { default(EscapeRegex), default(PrepareRecursiveWildcards), default(PrepareNonRecursiveWildcards), default(PrepareSingleCharacterWildcards) };
 
     private readonly KeyValuePair<Regex, bool>[] _ignorePatterns;
 
@@ -31,7 +31,8 @@ namespace DotNet.Testcontainers.Images
         .Where(line => !line.StartsWith('#'))
 
         // Exclude files and directories. The root of the build context is the root directory.
-        .Select(line => line.Trim('/'))
+        // Docker trims the pattern again after removing the trailing slash.
+        .Select(line => NormalizePattern(line).Trim())
 
         // Remove empty line.
         .Where(line => !string.IsNullOrEmpty(line))
@@ -45,7 +46,7 @@ namespace DotNet.Testcontainers.Images
           switch (line[0])
           {
             case '!':
-              lines.Add(new KeyValuePair<string, bool>(line.Substring(1).Trim('/'), true));
+              lines.Add(new KeyValuePair<string, bool>(NormalizePattern(line.Substring(1).TrimStart()), true));
               break;
             default:
               lines.Add(new KeyValuePair<string, bool>(line, false));
@@ -144,6 +145,16 @@ namespace DotNet.Testcontainers.Images
     }
 
     /// <summary>
+    /// Removes empty and current directory (<c>.</c>) segments from the pattern.
+    /// </summary>
+    /// <param name="pattern">The pattern to normalize.</param>
+    /// <returns>The normalized pattern.</returns>
+    private static string NormalizePattern(string pattern)
+    {
+      return string.Join("/", pattern.Split('/').Where(segment => segment.Length > 0 && !".".Equals(segment, StringComparison.Ordinal)));
+    }
+
+    /// <summary>
     /// Escapes a set of of metacharacters (-, [, ], /, {, }, (, ), +, ?, ., \, ^, $, |) with their \ codes.
     /// </summary>
     private readonly struct EscapeRegex : ISearchAndReplace<string>
@@ -163,7 +174,7 @@ namespace DotNet.Testcontainers.Images
       /// <inheritdoc />
       public string Replace(string input)
       {
-        return input.Replace("**", "(.+)");
+        return input.Replace("**", "(.+)?");
       }
     }
 
@@ -182,14 +193,16 @@ namespace DotNet.Testcontainers.Images
     }
 
     /// <summary>
-    /// Searches and replaces a string with zero-or-one quantifier ?.
+    /// Searches and replaces a string with single character wildcards ?.
     /// </summary>
-    private readonly struct PrepareZeroOrOneQuantifier : ISearchAndReplace<string>
+    private readonly struct PrepareSingleCharacterWildcards : ISearchAndReplace<string>
     {
+      private const string MatchOneExceptPathSeparator = "[^\\\\\\/]";
+
       /// <inheritdoc />
       public string Replace(string input)
       {
-        return input.Contains("\\?") ? $"{input.Replace("\\?", ".?")}$" : input;
+        return input.Replace("\\?", MatchOneExceptPathSeparator);
       }
     }
   }
