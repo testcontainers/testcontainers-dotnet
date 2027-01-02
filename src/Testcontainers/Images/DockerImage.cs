@@ -197,8 +197,9 @@ namespace DotNet.Testcontainers.Images
         return predicate(version);
       }
 
-      // If the Regex matches and Version.TryParse(string?, out Version?) fails then it means it is a major version only (i.e. without any dot separator)
-      return predicate(new Version(int.Parse(versionMatch.Groups[1].Value, NumberStyles.None), 0));
+      // Version.TryParse requires a minor version. Only fall back for a major-only tag.
+      return int.TryParse(versionMatch.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var major)
+        && predicate(new Version(major, 0));
     }
 
     private static string TrimOrDefault(string value, string defaultValue = null)

@@ -158,6 +158,16 @@ namespace DotNet.Testcontainers.Tests.Unit
       Assert.True(result);
     }
 
+    [Theory]
+    [InlineData("foo:202701021200")]
+    [InlineData("foo:2.2147483648")]
+    public void MatchVersion_ReturnsFalse_WhenVersionComponentOverflows(string image)
+    {
+      IImage dockerImage = new DockerImage(image);
+
+      Assert.False(dockerImage.MatchVersion((Version _) => true));
+    }
+
     [Fact]
     public void MatchVersion_ReturnsFalse_WhenVersionDoesNotMatchPredicate()
     {
