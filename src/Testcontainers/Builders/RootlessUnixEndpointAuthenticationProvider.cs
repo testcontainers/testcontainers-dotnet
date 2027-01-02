@@ -74,7 +74,7 @@ namespace DotNet.Testcontainers.Builders
 
     protected static string GetSocketPathFromRunDir()
     {
-      ushort uid = 0;
+      uint uid = 0;
 
       if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
       {
@@ -86,7 +86,7 @@ namespace DotNet.Testcontainers.Builders
         uid = new Linux().GetUid();
       }
 
-      return string.Join("/", string.Empty, "user", uid, DockerSocket);
+      return string.Join("/", string.Empty, "run", "user", uid, DockerSocket);
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ namespace DotNet.Testcontainers.Builders
       /// Gets the real user ID of the calling process.
       /// </summary>
       /// <returns>The real user ID of the calling process.</returns>
-      ushort GetUid();
+      uint GetUid();
     }
 
     /// <inheritdoc cref="IUserIdentity" />
@@ -110,14 +110,14 @@ namespace DotNet.Testcontainers.Builders
 
 #if NET
       [LibraryImport(LibraryName)]
-      private static partial ushort getuid();
+      private static partial uint getuid();
 #else
       [DllImport(LibraryName)]
-      private static extern ushort getuid();
+      private static extern uint getuid();
 #endif
 
       /// <inheritdoc />
-      public ushort GetUid()
+      public uint GetUid()
       {
         return getuid();
       }
@@ -131,14 +131,14 @@ namespace DotNet.Testcontainers.Builders
 
 #if NET
       [LibraryImport(LibraryName)]
-      private static partial ushort getuid();
+      private static partial uint getuid();
 #else
       [DllImport(LibraryName)]
-      private static extern ushort getuid();
+      private static extern uint getuid();
 #endif
 
       /// <inheritdoc />
-      public ushort GetUid()
+      public uint GetUid()
       {
         return getuid();
       }
