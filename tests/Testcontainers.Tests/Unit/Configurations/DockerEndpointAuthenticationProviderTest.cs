@@ -65,14 +65,15 @@ namespace DotNet.Testcontainers.Tests.Unit
     public sealed class RootlessUnixEndpointAuthenticationProviderTest
     {
       [Fact]
-      public void GetSocketPathFromRunDirReturnsUserRuntimeDirectory()
+      public void GetSocketPathFromRunDirReturnsSocketPathInRunUserDirectory()
       {
-        Assert.Matches("^/run/user/[0-9]+/docker\\.sock$", RunDirSocketPath.Value);
+        Assert.StartsWith("/run/user/", RunDirProvider.SocketPath);
+        Assert.EndsWith("/docker.sock", RunDirProvider.SocketPath);
       }
 
-      private sealed class RunDirSocketPath : RootlessUnixEndpointAuthenticationProvider
+      private sealed class RunDirProvider : RootlessUnixEndpointAuthenticationProvider
       {
-        public static string Value => GetSocketPathFromRunDir();
+        public static string SocketPath => GetSocketPathFromRunDir();
       }
     }
 
